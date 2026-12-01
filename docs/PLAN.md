@@ -7,15 +7,15 @@ Sources: `CLAUDE.md` (rules and milestones) and `Tidemark Platform Overview and 
 
 ---
 
-## 0. Decisions to settle first
+## 0. Open definitions
 
-- [ ] Product framing: post-trade Q&A (CLAUDE.md) vs live Order Watch on a replayed day (PDF), or both, and in which order
-- [ ] Recorder timing: start recording live-only alternative sources now, or only when real receive times are needed
-- [ ] Data plan for enough days: milestone 5 needs at least 20 test days plus training days
-- [ ] Define "displayed depth halves" exactly (bid, ask, sum, or the smaller side)
-- [ ] Choose a simple expected-cost model (used by Wake and the "costing too much" check)
-- [ ] Choose a queue-position rule for simulated passive fills
-- [ ] Update CLAUDE.md and the PDF so they agree
+Settle each one before the milestone that needs it.
+
+- [ ] Data plan: which source covers the three replay days plus 20+ held-out days for Barometer (needed by M2)
+- [ ] Queue-position rule for simulated passive fills against displayed size (needed by M1/M3)
+- [ ] Expected-cost model behind the "costing too much" z-score (needed by M3)
+- [ ] Exact definition of "displayed depth halves" (bid, ask, sum, or the smaller side) (needed by M5)
+- [ ] Thresholds for the four checks and the stop conditions (stale feed, abnormal jump, very large share of volume) (needed by M6/M7)
 
 ## 1. Synthetic tape, ingestion checks, one scored order
 
@@ -30,69 +30,71 @@ Sources: `CLAUDE.md` (rules and milestones) and `Tidemark Platform Overview and 
 ## 2. Real market data
 
 - [ ] Check licence terms for each data source
-- [ ] Load about six liquid Nasdaq names for a few days into Parquet with event, publish and receive times
+- [ ] Pick the three replay days (scheduled release, calm, volatile) and the extra days for forecast tests
+- [ ] Load about six liquid Nasdaq names into Parquet with event, publish and receive times
 - [ ] Build quotes and mid from order-level data (labelled as a Nasdaq-only proxy for the national best price)
 - [ ] Data-quality report saved to a file
 - [ ] **Done when:** the data-quality report exists and three hand-computed orders match the code
 
 ## 3. Full Wake
 
-- [ ] Synthetic order generator with planted effects (impact, slow fills, picked-off fills), labelled "simulated"
+- [ ] Synthetic order generator with broker, venue and algo fields and planted effects, labelled "simulated"
 - [ ] All metrics: shortfall, interval VWAP, fill rate, participation, effective spread, markouts, expected vs actual
 - [ ] Drift adjustment and cost split (drift, own size, spread, delay)
+- [ ] Metrics grouped by broker, venue and algo
 - [ ] Day-clustered bootstrap for intervals
 - [ ] Command-line entry point and scorecard CSV output
-- [ ] **Done when:** a planted 6 bps impact is recovered inside its interval and null days produce no finding
+- [ ] **Done when:** a planted 6 bps impact is recovered inside its interval, null days produce no finding, and planted broker differences are recovered
 
 ## 4. Logbook
 
-- [ ] Append-only store for dataset versions, tool calls, results, claims and forecasts
+- [ ] Append-only store for dataset versions, tool calls, results, claims, forecasts, alerts and trader decisions
 - [ ] Dataset hashing, with every result linked to an evidence id
 - [ ] Analyst approval step before a claim is saved
 - [ ] **Done when:** reruns reproduce every number and edits to stored records are detected
 
-## 5. Barometer baseline
+## 5. Barometer baseline and first alternative-data signal
 
 - [ ] As-of feature pipeline (receive time at or before prediction time), with a look-ahead test
-- [ ] Time-of-day baseline
-- [ ] Logistic model for P(displayed depth halves within 1 min)
+- [ ] Time-of-day baseline and logistic model for P(displayed depth halves within 1 min)
 - [ ] Purged, embargoed walk-forward splits
+- [ ] Scheduled-event calendar (FRED release dates) through the add/remove test
 - [ ] Reliability curve, Brier skill and hit-rate record saved to files
+- [ ] Start the recorder for live-only sources
 - [ ] **Done when:** reliability curve and Brier skill are reported on at least 20 test days
 
-## 6. Drydock paired replay
+## 6. Order Watch (no agent yet)
 
-- [ ] Replay engine: same orders, same tape, two policies
-- [ ] Mean paired difference with a 95% interval across days
-- [ ] Three stress scenarios
-- [ ] **Done when:** identity, planted-effect, null-day and look-ahead tests pass
+- [ ] Replay clock that steps a past day forward, with only data known at the clock
+- [ ] Order briefs (objective, constraints, escalation rules) and planted orders with deliberate problems
+- [ ] Four checks in code: falling behind plan, costing too much, getting picked off, heads-up
+- [ ] Templated alert cards and trader accept / dismiss / escalate logged to the Logbook
+- [ ] `python -m tidemark.orderwatch` entry point
+- [ ] **Done when:** planted-problem catch rate, false-alarm rate and minutes of warning are reported
 
-## 7. Order Watch (from the PDF, pending decision 0)
+## 7. Navigator (minimal)
 
-- [ ] Replay clock that steps a past day forward minute by minute
-- [ ] Order brief (objective, constraints, escalation rules), readable but not editable by the agent
-- [ ] Four checks in plain code: falling behind, costing too much, getting picked off, heads-up
-- [ ] Hand-off conditions (stale data, halt, broken quotes, abnormal jumps, very large order, thin or conflicting evidence)
-- [ ] Alert scoring: planted-problem catch rate, false alarms, minutes of warning
-
-## 8. Navigator
-
-- [ ] Read-only tools over Wake, Barometer, Drydock and Logbook
-- [ ] Plain tool-calling loop with the Anthropic SDK
+- [ ] Read-only tools (order status, Wake, Barometer risk, event calendar, Logbook)
+- [ ] Plain tool-calling loop with the Anthropic SDK, woken only by a tripped check
+- [ ] Alert drafts with likely cause and one to three options with trade-offs
 - [ ] Verifier that blocks any number not found in a tool result
-- [ ] Failure handling (tool error, stale data, missing evidence, prompt injection in retrieved text)
-- [ ] 20 planted-answer questions
-- [ ] **Done when:** 100% faithfulness on the 20 questions and every failure case passes
+- [ ] Stop conditions and autonomy levels (inform, suggest, needs approval, human only)
+- [ ] Failure handling (tool error, stale data, missing evidence, instructions inside retrieved text)
+- [ ] **Done when:** 100% faithfulness on 20 planted-answer questions, every failure case passes, and every stop condition gives no recommendation
+
+## 8. Drydock small slice
+
+- [ ] Paired "what if we had sped up" replay of the remaining shares, reported as a range
+- [ ] **Done when:** identity, planted-effect, null-day and look-ahead tests pass
+- [ ] Then: three stress scenarios
 
 ## 9. Streamlit screens
 
-- [ ] Ask, Scorecard and Evidence screens (display only, read results tables)
-- [ ] Order list and single-order alert card (if Order Watch is in scope)
+- [ ] Alert queue, Order page, Scorecard and Evidence screens (display only, read results tables)
 - [ ] **Done when:** a second person answers a PM question from the screens alone
 
-## 10. Stronger Barometer and alternative data
+## 10. Later
 
-- [ ] Stronger model (XGBoost) compared with the logistic baseline on held-out days
-- [ ] One alternative-data signal (for example, scheduled event calendar) through the add/remove test
-- [ ] Monthly re-test routine
-- [ ] **Done when:** each kept signal or model beats the baseline on held-out days
+- [ ] Stronger Barometer model (XGBoost) compared with the logistic baseline on held-out days
+- [ ] More alternative-data signals through the add/remove test
+- [ ] Optional MCP server exposing the read-only tools

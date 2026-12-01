@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+
+# Generated outputs (scorecards, plots). Re-create them from a seed.
+outputs/
+
+# Vendor market data must never be committed (licence terms).
+data_store/
+*.parquet
+*.itch
+*.dbn
+*.dbn.zst
+*.pcap
+*.pcap.gz
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
