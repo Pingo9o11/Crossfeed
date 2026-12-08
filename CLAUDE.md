@@ -17,6 +17,8 @@ Direction set on 2026-12-07: see `docs/design/pivot.md`. Removed ideas (forecast
 | Logbook | Append-only record of datasets, tool calls, agent traces, reports, plans and human decisions, with evidence ids |
 | Evals | Gold scenarios, deterministic graders, a calibrated LLM judge, and scorecards per prompt, model and dataset version |
 | Slack app | Delivers reports and plans. Approve / Reject buttons record decisions in the Logbook. Q&A in threads |
+| Web app | The product face: scenario picker, order blotter, order detail, agent run with live trace and answer-key reveal, pre-trade planner, evals, audit log. Display only |
+| API | Thin FastAPI layer over the workflows and tools. Streams agent traces. No calculations |
 
 ## Workflows
 
@@ -93,7 +95,15 @@ The manifest records, per order: cause, time window, venue/broker, and the expec
 
 ## Stack
 
-Python, DuckDB over Parquet, pandas, numpy, Pydantic, Anthropic SDK (plain tool-calling loop), Slack Bolt for Python (Socket Mode), pytest. Optional later: Streamlit eval dashboard, MCP server for the read-only tools. Ask before adding any dependency.
+Python, DuckDB over Parquet, pandas, numpy, Pydantic, Anthropic SDK (plain tool-calling loop), Slack Bolt for Python (Socket Mode), pytest. Product: FastAPI (REST + Server-Sent Events) and a Next.js / React / Tailwind frontend. Optional later: MCP server for the read-only tools. Ask before adding any dependency.
+
+## Product and deployment
+
+- **Two modes.** *Demo mode* (default, public): every scenario's TCA results, agent traces, reports and eval scorecards are precomputed and exported as static JSON. The frontend reads them, approvals are kept in the visitor's browser, and no backend or LLM call is needed. *Live mode* (optional): the FastAPI backend runs workflows and agents on request, behind a rate limit, spending cap or the visitor's own API key.
+- **Thin layers.** The API wraps the same functions as the CLIs. The frontend only renders. Fix wrong numbers in the tool layer.
+- **Hosting.** Frontend on Vercel. Backend (live mode only) in Docker on Fly.io, Render or Cloud Run, with a persistent disk for DuckDB. Secrets in the host's secret store.
+- **CI/CD.** GitHub Actions: pytest, eval suite on replay, static export, frontend build, deploy on merge to main.
+- **Public safety.** Synthetic data only, a permanent "SIMULATED" banner, a not-investment-advice disclaimer, and live mode off by default.
 
 ## Engineering
 
@@ -116,14 +126,16 @@ tidemark/
   workflows/   post-trade forensics, pre-trade planning
   evals/       gold datasets, graders, LLM judge, scorecards
   slack/       Slack app (display and decision capture only)
+  api/         FastAPI app and static demo export (no calculations)
   pipeline.py  wires simulation -> data -> wake
   selftest.py  milestone-1 completion checks
 prompts/       versioned prompt files
+web/           Next.js frontend (display only)
 tests/         one test file per package
 docs/          PLAN.md (progress tracker), design/ (design records), deferred-ideas.md
 ```
 
-Dependencies point downwards only: `core` imports nothing else from Tidemark. `data`, `wake`, `navigator`, `policy` and `workflows` never import `simulation`. Only `evals`, `pipeline.py` and `selftest.py` may wire synthetic scenarios in. Nothing imports `evals` or `slack`. Name files after what they do (for example `quality_checks.py`, `shortfall.py`). Record each milestone's decisions, alternatives and trade-offs in `docs/design/milestone-N.md`.
+Dependencies point downwards only: `core` imports nothing else from Tidemark. `data`, `wake`, `navigator`, `policy` and `workflows` never import `simulation`. Only `evals`, `pipeline.py` and `selftest.py` may wire synthetic scenarios in. Nothing imports `evals`, `slack` or `api`. Name files after what they do (for example `quality_checks.py`, `shortfall.py`). Record each milestone's decisions, alternatives and trade-offs in `docs/design/milestone-N.md`.
 
 ## Milestones (build in this order)
 
@@ -138,6 +150,14 @@ Dependencies point downwards only: `core` imports nothing else from Tidemark. `d
 9. Optional: in-flight monitor, execution-quality eval with a simple impact model, one real data day, MCP server, Streamlit eval dashboard.
 
 Do not start a milestone until the previous one's completion criteria pass.
+
+**Product track** (built alongside, each step after the milestone it depends on):
+
+- P1, after M3: FastAPI read-only endpoints, scenario picker, order blotter, order detail.
+- P2, after M5: agent run screen with live trace, verified-number highlighting, approve/reject, answer-key reveal.
+- P3, after M6: evals screen.
+- P4, after M7: pre-trade planner screen.
+- P5, final: static demo export, Docker, CI/CD, deploy, README and demo video.
 
 ## Data
 
@@ -164,4 +184,6 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"   # one-time setup (A
 # python -m tidemark.workflows.posttrade --day <scenario>   # milestone 5
 # python -m tidemark.evals run                               # milestone 6
 # python -m tidemark.slack                                   # milestone 8
+# uvicorn tidemark.api.main:app --reload                     # API (product track P1)
+# cd web && npm run dev                                      # frontend (product track P1)
 ```

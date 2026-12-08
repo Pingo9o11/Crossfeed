@@ -103,6 +103,17 @@ Settle each one before the milestone that needs it.
 - [ ] `python -m tidemark.slack` entry point
 - [ ] **Done when:** a scenario day runs end to end in Slack, each button press writes exactly one decision, and a Slack failure loses no report
 
+## Product track (built alongside the milestones)
+
+Each step starts once the milestone it depends on is done. Ask before adding the dependencies: FastAPI, uvicorn, Node.js, Next.js, Tailwind, a chart library.
+
+- [ ] **P1, after M3:** FastAPI read-only endpoints; scenario picker, order blotter, order detail (price chart with fills and events, attribution bars, markouts)
+- [ ] **P2, after M5:** agent run screen: live trace over Server-Sent Events, report with verified numbers highlighted, approve/reject, answer-key reveal (planted cause vs. agent finding)
+- [ ] **P3, after M6:** evals screen: scorecards by prompt and model version, failure drill-down, red-team cases, judge calibration
+- [ ] **P4, after M7:** pre-trade planner: intent box, plan card, per-rule policy results, approval
+- [ ] **P5, final:** static demo export (JSON), audit log screen, Docker image for live mode, GitHub Actions CI/CD, deploy (Vercel; backend only if live mode), README and demo video
+- [ ] **Done when:** a visitor with no account or API key can run the full demo from a public link, every number on screen matches the tool layer, and live mode is off or capped
+
 ## 9. Optional
 
 - [ ] In-flight monitor (checks in code, agent recommends only)
