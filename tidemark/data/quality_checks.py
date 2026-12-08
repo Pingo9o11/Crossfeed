@@ -58,18 +58,27 @@ ISSUE_COLUMNS = ["table", "defect", "seq"]
 class CheckConfig(BaseModel):
     """Thresholds for the checks. Defaults suit liquid US equities in the regular session."""
 
+    #configdict customizes how pydantic handles the data. 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     price_tolerance: float = Field(
         default=5e-5, gt=0,
         description="Prices closer than this are equal (half of Nasdaq's 1/10,000 price unit).",
     )
+
+    #when too much time passes b/w consecutive quotes
     max_quote_gap_seconds: float = Field(default=30.0, gt=0)
+
+    '''intended spike has to pass these two checks'''
+    
+    #the spike has to be this big for it to be called a spike
     spike_min_bps: float = Field(
         default=50.0, gt=0, description="A spike leg must move the mid at least this far."
     )
+
+    #spike has to be unsually large relatve to median absolute deviation
     spike_mad_z: float = Field(
-        default=10.0, gt=0, description="...and at least this many robust std devs of mid returns."
+        default=10.0, gt=0, description="at least this many robust std devs of mid returns."
     )
 
 
@@ -102,9 +111,9 @@ class DataCheck(ABC):
 
 # ----------------------------------------------------------------- record checks
 
-
+#abstract class will be in concrete subclass - and its implementation is mandatory.
 class NonPositivePriceCheck(DataCheck):
-    """Prices must be positive. ``~(x > 0)`` also catches NaN."""
+    """Prices must be positive. ``also catches NaN"""
 
     defect, stage = Defect.NON_POSITIVE_PRICE, CheckStage.RECORD
 
@@ -127,6 +136,8 @@ class TimestampInversionCheck(DataCheck):
     An inverted receive time is the most dangerous defect for point-in-time
     logic: it would let a feature "know" a record before it existed.
     """
+
+    #here checks take a data frame and return one bolean per row.
 
     defect, stage = Defect.TIMESTAMP_INVERSION, CheckStage.RECORD
 
@@ -152,7 +163,7 @@ class CrossedQuoteCheck(DataCheck):
 
 class LockedQuoteCheck(DataCheck):
     """Bid equal to ask. Possible across venues (NBBO) but not inside one venue's book."""
-
+    
     defect, stage = Defect.LOCKED_QUOTE, CheckStage.RECORD
 
     def flag(self, df: pd.DataFrame, table: Table) -> np.ndarray:
@@ -214,9 +225,14 @@ class PriceSpikeCheck(DataCheck):
         if len(df) < 3:
             return mask
         mid = (df["bid_px"].to_numpy() + df["ask_px"].to_numpy()) / 2.0
-        r = np.diff(np.log(mid))                     # r[j] is the return into row j + 1
-        mad = np.median(np.abs(r - np.median(r)))
-        threshold = max(self.config.spike_min_bps * 1e-4, self.config.spike_mad_z * 1.4826 * mad)
+        r = np.diff(np.log(mid))                     #Its 1 log return per pair of consecutive rows. R[0] is the move from 0 to 1 row.
+        
+        
+        mad = np.median(np.abs(r - np.median(r)))           #median absolute deviation
+        threshold = max(self.config.spike_min_bps * 1e-4, self.config.spike_mad_z * 1.4826 * mad)           #floor and maximum threshold
+
+        #1.4826 is the standard scaling factor to convert median absolute deviation into a consistent estimator of SD for normally distributed data.
+        
         big = np.abs(r) > threshold
         reverts = np.sign(r[:-1]) == -np.sign(r[1:])
         mask[1:-1] = big[:-1] & big[1:] & reverts
@@ -225,10 +241,11 @@ class PriceSpikeCheck(DataCheck):
 
 # ------------------------------------------------------------------- the suite
 
+#its a decorator - value types are fixed. Instance is read only and immutable
 
 @dataclass(frozen=True)
 class QualityReport:
-    """Issues found in a tape, and the tape with every bad record removed."""
+    """Issues found in a tape, and the tape with every bad record removed"""
 
     issues: pd.DataFrame          # columns: table, defect, seq, dropped
     clean_tape: Tape

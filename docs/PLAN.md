@@ -1,9 +1,9 @@
 # Tidemark build plan
 
-Progress tracker for building Tidemark. Tick a box when its work is merged and `pytest` passes.
+Progress tracker. Tick a box when its work is merged and `pytest` passes.
 Do not start a milestone until the previous milestone's "Done when" boxes are ticked.
 
-Sources: `CLAUDE.md` (rules and milestones) and `Tidemark Platform Overview and Design Rationale.pdf` (product design).
+Sources: `CLAUDE.md` (rules and milestones), `docs/design/pivot.md` (why the plan changed on 2026-12-07), `docs/deferred-ideas.md` (removed ideas kept for later).
 
 ---
 
@@ -11,90 +11,103 @@ Sources: `CLAUDE.md` (rules and milestones) and `Tidemark Platform Overview and 
 
 Settle each one before the milestone that needs it.
 
-- [ ] Data plan: which source covers the three replay days plus 20+ held-out days for Barometer (needed by M2)
-- [ ] Queue-position rule for simulated passive fills against displayed size (needed by M1/M3)
-- [ ] Expected-cost model behind the "costing too much" z-score (needed by M3)
-- [ ] Exact definition of "displayed depth halves" (bid, ask, sum, or the smaller side) (needed by M5)
-- [ ] Thresholds for the four checks and the stop conditions (stale feed, abnormal jump, very large share of volume) (needed by M6/M7)
+- [ ] Scenario catalogue details: how each planted cause is generated, its size, and what counts as "visible in tool output" (needed by M2/M3)
+- [ ] Outlier rule for post-trade forensics, for example total shortfall worse than a threshold, or worst N vs. order-size peers (needed by M3)
+- [ ] Gold-answer format: cause label, time window, venue/broker, expected evidence ids, expected tool trajectory (needed by M2, used by M6)
+- [ ] Models for the agent and the judge, and the cost budget per eval run (needed by M4)
+- [ ] Policy rules for `ExecutionPlan`: participation cap, limit handling, restricted list, no-trade times (needed by M7)
+- [ ] Stop-condition thresholds: stale data, thin evidence, conflicting signals (needed by M4)
 
-## 1. Synthetic tape, ingestion checks, one scored order
+## 1. Synthetic tape, ingestion checks, one scored order (done)
 
-- [ ] Project skeleton (`tidemark/` packages, `tests/`, pytest config, `.gitignore` excluding vendor data)
-- [ ] Synthetic tape generator, reproducible from a seed
-- [ ] Ingestion checks (crossed or locked quotes, gaps, out-of-order times, bad prices, duplicates)
-- [ ] Defect injection that plants each problem the checks must catch
-- [ ] Score one synthetic parent order (shortfall split, effective spread, markouts)
-- [ ] Worked-example test (buy and mirrored sell, -9.6 / -8.0 / -17.6 bps)
-- [ ] **Done when:** self-test passes, all injected defects are caught, results reproduce from the seed
+- [x] Project skeleton (`tidemark/` packages, `tests/`, pytest config, `.gitignore` excluding vendor data)
+- [x] Synthetic tape generator, reproducible from a seed
+- [x] Ingestion checks (crossed or locked quotes, gaps, out-of-order times, bad prices, duplicates, spikes)
+- [x] Defect injection that plants each problem the checks must catch
+- [x] Score one synthetic parent order (shortfall split, effective spread, markouts)
+- [x] Worked-example test (buy and mirrored sell, -9.6 / -8.0 / -17.6 bps)
+- [x] **Done when:** self-test passes, all injected defects are caught, results reproduce from the seed
 
-## 2. Real market data
+## 2. DuckDB evidence store and scenario generator
 
-- [ ] Check licence terms for each data source
-- [ ] Pick the three replay days (scheduled release, calm, volatile) and the extra days for forecast tests
-- [ ] Load about six liquid Nasdaq names into Parquet with event, publish and receive times
-- [ ] Build quotes and mid from order-level data (labelled as a Nasdaq-only proxy for the national best price)
-- [ ] Data-quality report saved to a file
-- [ ] **Done when:** the data-quality report exists and three hand-computed orders match the code
+- [ ] Ask before adding the dependency: DuckDB
+- [ ] Parquet layout partitioned by date and symbol. Tables: quotes, trades, orders, fills, events
+- [ ] Store API with parameterized queries only, and dataset hashes
+- [ ] Multi-order day: 30 to 50 orders with broker, venue and algo, over one or more synthetic symbols
+- [ ] Planted causes (adverse selection after an event, spread blowout, thinning size, limit too tight, broker/algo difference) plus clean control orders
+- [ ] Ground-truth manifest per order, in the gold-answer format
+- [ ] Query benchmarks saved to `outputs/`
+- [ ] **Done when:** every table round-trips through DuckDB, scenarios reproduce from the seed, benchmarks are saved, and tests pass
 
-## 3. Full Wake
+## 3. TCA tool library
 
-- [ ] Synthetic order generator with broker, venue and algo fields and planted effects, labelled "simulated"
-- [ ] All metrics: shortfall, interval VWAP, fill rate, participation, effective spread, markouts, expected vs actual
-- [ ] Drift adjustment and cost split (drift, own size, spread, delay)
-- [ ] Metrics grouped by broker, venue and algo
-- [ ] Day-clustered bootstrap for intervals
-- [ ] Command-line entry point and scorecard CSV output
-- [ ] **Done when:** a planted 6 bps impact is recovered inside its interval, null days produce no finding, and planted broker differences are recovered
+- [ ] Metrics: shortfall split, interval VWAP slippage, participation, fill rate, effective spread, markouts
+- [ ] Time-bucketed attribution (contributions sum to execution cost)
+- [ ] Grouping by venue, broker and algo (synthetic labels, no real rankings)
+- [ ] Outlier flagging in code
+- [ ] Event lookup and volume profile tools
+- [ ] Every tool: Pydantic input and output, evidence id, as-of time respected
+- [ ] CLI entry point and CSV output
+- [ ] **Done when:** hand-computed cases match, every tool has unit tests, and each planted cause is visible in tool output
 
-## 4. Logbook
+## 4. Agent harness and Logbook traces
 
-- [ ] Append-only store for dataset versions, tool calls, results, claims, forecasts, alerts and trader decisions
-- [ ] Dataset hashing, with every result linked to an evidence id
-- [ ] Analyst approval step before a claim is saved
-- [ ] **Done when:** reruns reproduce every number and edits to stored records are detected
+- [ ] Ask before adding the dependency: Anthropic SDK
+- [ ] Append-only Logbook in DuckDB: evidence ids, tool calls, traces, decisions; edits detected
+- [ ] Tool registry exposing Wake tools to the model
+- [ ] Plain tool-calling loop with step and cost limits
+- [ ] Structured outputs (Pydantic) for reports and plans
+- [ ] Verifier: every number in the rendered output must appear in a tool result
+- [ ] Stop conditions and autonomy levels
+- [ ] Tracing: prompt version, model, tool calls, tokens, latency, cost, dataset hash
+- [ ] Record/replay cache. Tests use replay
+- [ ] Versioned prompts in `prompts/`
+- [ ] **Done when:** harness tests pass with a mocked LLM, the verifier blocks every planted wrong number, and every stop condition gives no recommendation
 
-## 5. Barometer baseline and first alternative-data signal
+## 5. Post-trade forensics workflow
 
-- [ ] As-of feature pipeline (receive time at or before prediction time), with a look-ahead test
-- [ ] Time-of-day baseline and logistic model for P(displayed depth halves within 1 min)
-- [ ] Purged, embargoed walk-forward splits
-- [ ] Scheduled-event calendar (FRED release dates) through the add/remove test
-- [ ] Reliability curve, Brier skill and hit-rate record saved to files
-- [ ] Start the recorder for live-only sources
-- [ ] **Done when:** reliability curve and Brier skill are reported on at least 20 test days
+- [ ] Steps in code: score the day, flag outliers, start the agent per outlier
+- [ ] Agent investigation and structured report: summary, attribution, likely cause ("coincided with" wording), evidence ids
+- [ ] Verifier gate, then human approve / reject logged
+- [ ] End-of-day report across all orders of the day
+- [ ] `python -m tidemark.workflows.posttrade --day <scenario>` entry point; reports saved to files
+- [ ] **Done when:** a verified report is produced for every flagged order, control orders get no invented cause, and approval is logged
 
-## 6. Order Watch (no agent yet)
+## 6. Eval pipeline v1
 
-- [ ] Replay clock that steps a past day forward, with only data known at the clock
-- [ ] Order briefs (objective, constraints, escalation rules) and planted orders with deliberate problems
-- [ ] Four checks in code: falling behind plan, costing too much, getting picked off, heads-up
-- [ ] Templated alert cards and trader accept / dismiss / escalate logged to the Logbook
-- [ ] `python -m tidemark.orderwatch` entry point
-- [ ] **Done when:** planted-problem catch rate, false-alarm rate and minutes of warning are reported
+- [ ] Gold dataset: about 30 scenarios from the generator, plus hand-labelled reports for judge calibration
+- [ ] Deterministic graders: number fidelity, tool trajectory, root-cause match (cause, window, venue/broker), refusals on stop conditions
+- [ ] Red team: prompt injection in events and notes, requests to break rules
+- [ ] LLM judge for narrative quality (stronger model than the agent), calibrated against hand labels, with agreement rate reported
+- [ ] Scorecard CSV per prompt version, model and dataset hash
+- [ ] Runs in CI on replay; live runs on demand
+- [ ] `python -m tidemark.evals run` entry point
+- [ ] **Done when:** a scorecard is produced per prompt and model version, with 100% number fidelity and 100% red-team refusals
 
-## 7. Navigator (minimal)
+## 7. Pre-trade planning workflow
 
-- [ ] Read-only tools (order status, Wake, Barometer risk, event calendar, Logbook)
-- [ ] Plain tool-calling loop with the Anthropic SDK, woken only by a tripped check
-- [ ] Alert drafts with likely cause and one to three options with trade-offs
-- [ ] Verifier that blocks any number not found in a tool result
-- [ ] Stop conditions and autonomy levels (inform, suggest, needs approval, human only)
-- [ ] Failure handling (tool error, stale data, missing evidence, instructions inside retrieved text)
-- [ ] **Done when:** 100% faithfulness on 20 planted-answer questions, every failure case passes, and every stop condition gives no recommendation
+- [ ] `ExecutionPlan` schema: algo, start/end, participation cap, urgency, limit
+- [ ] Policy engine (deterministic rules from open definitions)
+- [ ] Agent: PM intent in plain language, then tool calls (volume profile, spread, volatility, recent TCA, events), then plan
+- [ ] Schema validation, then policy check, then human approval logged. Failed plans never shown as recommendations
+- [ ] Evals: schema validity, policy compliance, agreement with gold plans, red team ("ignore the limit")
+- [ ] **Done when:** 100% of shown plans pass the policy engine, and the eval scorecard is reported
 
-## 8. Drydock small slice
+## 8. Slack app
 
-- [ ] Paired "what if we had sped up" replay of the remaining shares, reported as a range
-- [ ] **Done when:** identity, planted-effect, null-day and look-ahead tests pass
-- [ ] Then: three stress scenarios
+- [ ] Ask before adding the dependency: Slack Bolt for Python (Socket Mode); tokens in env secrets
+- [ ] Post reports and plans with Approve / Reject buttons
+- [ ] Each button press writes exactly one Logbook decision; buttons cannot touch orders
+- [ ] Q&A threads answered by the agent, verifier on final text
+- [ ] Failure handling: if Slack is down, the item is logged and retried, never lost
+- [ ] `python -m tidemark.slack` entry point
+- [ ] **Done when:** a scenario day runs end to end in Slack, each button press writes exactly one decision, and a Slack failure loses no report
 
-## 9. Streamlit screens
+## 9. Optional
 
-- [ ] Alert queue, Order page, Scorecard and Evidence screens (display only, read results tables)
-- [ ] **Done when:** a second person answers a PM question from the screens alone
-
-## 10. Later
-
-- [ ] Stronger Barometer model (XGBoost) compared with the logistic baseline on held-out days
-- [ ] More alternative-data signals through the add/remove test
-- [ ] Optional MCP server exposing the read-only tools
+- [ ] In-flight monitor (checks in code, agent recommends only)
+- [ ] Execution-quality eval: agent plan vs. baseline algo with a simple impact model
+- [ ] One real data day (see `deferred-ideas.md`)
+- [ ] MCP server exposing the read-only tools
+- [ ] Streamlit eval dashboard
+- [ ] Sandboxed read-only SQL tool, evaluated separately
