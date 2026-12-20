@@ -19,9 +19,9 @@ from collections.abc import Sequence
 import numpy as np
 import numpy.typing as npt
 
-from tidemark.core.orders import Side
-from tidemark.core.point_in_time import PointInTimeQuotes
-from tidemark.core.timeutils import NS_PER_SECOND
+from crossfeed.core.orders import Side
+from crossfeed.core.point_in_time import PointInTimeQuotes
+from crossfeed.core.timeutils import NS_PER_SECOND
 
 #: CLAUDE.md horizons, in seconds: 1 s, 5 s, 30 s, 5 min.
 DEFAULT_HORIZONS_S: tuple[int, ...] = (1, 5, 30, 300)

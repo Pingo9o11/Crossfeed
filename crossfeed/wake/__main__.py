@@ -2,7 +2,7 @@
 
 Usage::
 
-    python -m tidemark.wake --order ORD-1 [--seed 7] [--out outputs]
+    python -m crossfeed.wake --order ORD-1 [--seed 7] [--out outputs]
 
 Milestone 1 has no stored data yet, so this builds the synthetic day from the
 seed, scores the demo order, prints the scorecard, and writes the scorecard and
@@ -18,9 +18,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from tidemark.core.timeutils import to_eastern
-from tidemark.pipeline import run_synthetic_order_pipeline
-from tidemark.simulation.synthetic_tape import TapeConfig
+from crossfeed.core.timeutils import to_eastern
+from crossfeed.pipeline import run_synthetic_order_pipeline
+from crossfeed.simulation.synthetic_tape import TapeConfig
 
 
 def main(argv: list[str] | None = None) -> int:

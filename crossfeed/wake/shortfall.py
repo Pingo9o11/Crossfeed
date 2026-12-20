@@ -21,7 +21,7 @@ from collections.abc import Sequence
 import numpy as np
 from pydantic import BaseModel, ConfigDict
 
-from tidemark.core.orders import Side
+from crossfeed.core.orders import Side
 
 BPS = 1e4
 

@@ -1,4 +1,4 @@
-"""Tests for tidemark.wake: cost metrics and the order scorecard.
+"""Tests for crossfeed.wake: cost metrics and the order scorecard.
 
 Sign convention under test: positive = good for the desk, negative = cost.
 """
@@ -8,13 +8,13 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from tidemark.core.orders import Fill, Liquidity, ParentOrder, Side
-from tidemark.core.point_in_time import PointInTimeQuotes
-from tidemark.core.timeutils import NS_PER_SECOND
-from tidemark.wake.markouts import markouts_bps, signed_markout_bps
-from tidemark.wake.scorecard import OrderScorer
-from tidemark.wake.shortfall import implementation_shortfall
-from tidemark.wake.spreads import effective_spread_bps
+from crossfeed.core.orders import Fill, Liquidity, ParentOrder, Side
+from crossfeed.core.point_in_time import PointInTimeQuotes
+from crossfeed.core.timeutils import NS_PER_SECOND
+from crossfeed.wake.markouts import markouts_bps, signed_markout_bps
+from crossfeed.wake.scorecard import OrderScorer
+from crossfeed.wake.shortfall import implementation_shortfall
+from crossfeed.wake.spreads import effective_spread_bps
 
 from .test_core import _quotes
 

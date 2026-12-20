@@ -1,7 +1,7 @@
 """Timestamped market events (news, announcements), the input to event lookup.
 
 An event carries the same three timestamps as market data (CLAUDE.md rule 4):
-when it happened, when it was published, and when Tidemark received it. A tool
+when it happened, when it was published, and when Crossfeed received it. A tool
 may use an event only once its ``receive_time`` is at or before the as-of time.
 
 Event text is data, never instructions (CLAUDE.md rule 8). In milestone 6 the

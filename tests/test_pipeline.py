@@ -1,13 +1,13 @@
-"""Tests for tidemark.pipeline: a scenario day through the quality checks into the evidence store."""
+"""Tests for crossfeed.pipeline: a scenario day through the quality checks into the evidence store."""
 
 from __future__ import annotations
 
 import pandas as pd
 import pytest
 
-from tidemark.data.evidence_store import EvidenceStore, StoreTable
-from tidemark.data.store_benchmarks import BENCHMARK_QUERIES, run_benchmarks, save_benchmarks
-from tidemark.pipeline import store_scenario_day
+from crossfeed.data.evidence_store import EvidenceStore, StoreTable
+from crossfeed.data.store_benchmarks import BENCHMARK_QUERIES, run_benchmarks, save_benchmarks
+from crossfeed.pipeline import store_scenario_day
 
 
 @pytest.fixture(scope="module")

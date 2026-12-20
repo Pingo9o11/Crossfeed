@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 import numpy.typing as npt
 
-from tidemark.core.orders import Side
+from crossfeed.core.orders import Side
 
 
 def effective_spread_bps(

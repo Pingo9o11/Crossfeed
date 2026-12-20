@@ -6,8 +6,8 @@ Synthetic tape, ingestion checks with planted defects, and one scored parent ord
 
 ```bash
 .venv/bin/python -m pytest                          # 76 tests
-.venv/bin/python -m tidemark.selftest               # milestone-1 criteria, exits non-zero on failure
-.venv/bin/python -m tidemark.wake --order ORD-1     # score the demo order, writes outputs/*.csv
+.venv/bin/python -m crossfeed.selftest               # milestone-1 criteria, exits non-zero on failure
+.venv/bin/python -m crossfeed.wake --order ORD-1     # score the demo order, writes outputs/*.csv
 ```
 
 Each section below records a decision, the alternatives I considered, and what it costs. The point is that a later reader can disagree with a choice for a stated reason, not guess at why it was made.
@@ -17,7 +17,7 @@ Each section below records a decision, the alternatives I considered, and what i
 ## 1. Package layout and dependency direction
 
 ```text
-tidemark/
+crossfeed/
   core/         domain types, tape schema, time, hashing, point-in-time access
   simulation/   everything synthetic: tape, orders, fills, defect injection
   data/         quality checks (ingestion and storage from milestone 2)
@@ -36,7 +36,7 @@ flowchart TD
     wake --> core
 ```
 
-**Rule:** dependencies only point down. `core` imports nothing from Tidemark, and `data` and `wake` never import `simulation`.
+**Rule:** dependencies only point down. `core` imports nothing from Crossfeed, and `data` and `wake` never import `simulation`.
 
 | Why | Alternative considered | Why not |
 |---|---|---|

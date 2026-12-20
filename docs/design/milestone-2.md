@@ -5,9 +5,9 @@ DuckDB evidence store and scenario generator: a multi-order simulated day with p
 **Status (2026-12-20): done.** Every table round-trips through DuckDB, scenarios reproduce from the seed, benchmarks are saved, and tests pass.
 
 ```bash
-.venv/bin/python -m tidemark.simulation.scenarios --seed 7              # scenario day + answer key, outputs/scenarios/day-0007/
-.venv/bin/python -m tidemark.pipeline store --seeds 7                   # checks + evidence store, outputs/store/day-0007/
-.venv/bin/python -m tidemark.data.store_benchmarks --dataset day-0007   # outputs/benchmarks/store_bench_*.csv
+.venv/bin/python -m crossfeed.simulation.scenarios --seed 7              # scenario day + answer key, outputs/scenarios/day-0007/
+.venv/bin/python -m crossfeed.pipeline store --seeds 7                   # checks + evidence store, outputs/store/day-0007/
+.venv/bin/python -m crossfeed.data.store_benchmarks --dataset day-0007   # outputs/benchmarks/store_bench_*.csv
 ```
 
 **Everything described here is SIMULATED.** Symbol, broker and venue names are synthetic, and no result says anything about real brokers or venues (CLAUDE.md rule 11).
@@ -154,7 +154,7 @@ No overlay. The same draws as planted orders, including decoy events and limits.
 
 ## 4. Gold-answer format
 
-One `manifest.json` per day: a header and **one row per order**. Each row answers four questions: what (cause), when (window), where (venue or broker), and how you'd see it (tools). The schema is `ScenarioManifest` / `GoldAnswer` in `tidemark/core/root_causes.py`. It lives in `core` because the agent's report (M4) and the graders (M6) use the same labels and may not import `simulation`.
+One `manifest.json` per day: a header and **one row per order**. Each row answers four questions: what (cause), when (window), where (venue or broker), and how you'd see it (tools). The schema is `ScenarioManifest` / `GoldAnswer` in `crossfeed/core/root_causes.py`. It lives in `core` because the agent's report (M4) and the graders (M6) use the same labels and may not import `simulation`.
 
 ```json
 {
@@ -209,7 +209,7 @@ Milestone-1 outputs are unchanged: the self-test still passes with the same data
 
 ## 6. Evidence store
 
-Code: `tidemark/data/evidence_store.py`. It is wired to scenarios in `tidemark/pipeline.py` (`store_scenario_day`).
+Code: `crossfeed/data/evidence_store.py`. It is wired to scenarios in `crossfeed/pipeline.py` (`store_scenario_day`).
 
 ```text
 outputs/store/<dataset_id>/<table>/date=YYYY-MM-DD/symbol=<SYMBOL>/part-0.parquet

@@ -30,9 +30,9 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from tidemark.core.data_defects import DEFECT_TABLES, Defect
-from tidemark.core.tape import Table, Tape
-from tidemark.core.timeutils import NS_PER_MS, NS_PER_SECOND
+from crossfeed.core.data_defects import DEFECT_TABLES, Defect
+from crossfeed.core.tape import Table, Tape
+from crossfeed.core.timeutils import NS_PER_MS, NS_PER_SECOND
 
 
 @dataclass(frozen=True, order=True)

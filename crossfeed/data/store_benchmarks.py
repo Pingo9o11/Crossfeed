@@ -7,7 +7,7 @@ the dataset hash, so two CSVs can be compared fairly.
 
 Usage::
 
-    python -m tidemark.data.store_benchmarks --dataset day-0007 [--root outputs/store] [--out outputs/benchmarks]
+    python -m crossfeed.data.store_benchmarks --dataset day-0007 [--root outputs/store] [--out outputs/benchmarks]
 """
 
 from __future__ import annotations
@@ -24,8 +24,8 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 
-from tidemark.core.timeutils import NS_PER_SECOND
-from tidemark.data.evidence_store import DatasetInfo, EvidenceStore, StoreReader, StoreTable
+from crossfeed.core.timeutils import NS_PER_SECOND
+from crossfeed.data.evidence_store import DatasetInfo, EvidenceStore, StoreReader, StoreTable
 
 Query = Callable[[StoreReader, dict], pd.DataFrame]
 

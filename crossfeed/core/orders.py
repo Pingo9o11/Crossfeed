@@ -12,7 +12,7 @@ more than speed, so they are **frozen Pydantic models**:
 * Free, typed serialisation to JSON for the Logbook (milestone 4).
 
 Trade-off: Pydantic is too slow for millions of rows. Tabular market data
-therefore stays in DataFrames (see :mod:`tidemark.core.tape`); only per-order
+therefore stays in DataFrames (see :mod:`crossfeed.core.tape`); only per-order
 objects use Pydantic.
 
 Every order carries ``broker``, ``venue`` and ``algo`` from day one, so Wake can

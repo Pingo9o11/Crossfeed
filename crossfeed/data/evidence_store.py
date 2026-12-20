@@ -51,7 +51,7 @@ import pyarrow.parquet as pq
 from pandas.api import types as ptypes
 from pydantic import BaseModel, ConfigDict
 
-from tidemark.core.tape import SCHEMAS, SchemaError, Table
+from crossfeed.core.tape import SCHEMAS, SchemaError, Table
 
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 INFO_FILE = "_dataset.json"

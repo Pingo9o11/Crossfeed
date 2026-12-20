@@ -12,8 +12,8 @@ The design is in ``docs/design/milestone-2.md`` (sections 1 to 4). In short:
   price for most of the order, which looks artificial.
 * **Random-walk shape:** price effects are drift added to the random walk, and
   spread and size effects are noisy ramps, never steps.
-* **Answer key:** a :class:`~tidemark.core.root_causes.ScenarioManifest` with one
-  :class:`~tidemark.core.root_causes.GoldAnswer` per order.
+* **Answer key:** a :class:`~crossfeed.core.root_causes.ScenarioManifest` with one
+  :class:`~crossfeed.core.root_causes.GoldAnswer` per order.
 
 Look-ahead is allowed here and only here: the generator plants the truth, so it
 may see the whole day. Tools never can (CLAUDE.md rule 4).
@@ -35,16 +35,16 @@ import numpy as np
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from tidemark.core.events import MarketEvent
-from tidemark.core.hashing import combine_hashes, frame_hash
-from tidemark.core.orders import Fill, ParentOrder, Side
-from tidemark.core.point_in_time import PointInTimeQuotes
-from tidemark.core.root_causes import EXPECTED_TOOLS, PLANTED_CAUSES, CauseLabel, GoldAnswer, ScenarioManifest
-from tidemark.core.tape import Tape
-from tidemark.core.timeutils import NS_PER_SECOND, eastern_to_ns, to_eastern
-from tidemark.simulation.fill_simulator import TwapConfig, TwapFillSimulator
-from tidemark.simulation.synthetic_tape import Knots, SyntheticTapeGenerator, TapeConfig, TapeOverlay
-from tidemark.wake.shortfall import implementation_shortfall
+from crossfeed.core.events import MarketEvent
+from crossfeed.core.hashing import combine_hashes, frame_hash
+from crossfeed.core.orders import Fill, ParentOrder, Side
+from crossfeed.core.point_in_time import PointInTimeQuotes
+from crossfeed.core.root_causes import EXPECTED_TOOLS, PLANTED_CAUSES, CauseLabel, GoldAnswer, ScenarioManifest
+from crossfeed.core.tape import Tape
+from crossfeed.core.timeutils import NS_PER_SECOND, eastern_to_ns, to_eastern
+from crossfeed.simulation.fill_simulator import TwapConfig, TwapFillSimulator
+from crossfeed.simulation.synthetic_tape import Knots, SyntheticTapeGenerator, TapeConfig, TapeOverlay
+from crossfeed.wake.shortfall import implementation_shortfall
 
 GENERATOR_VERSION = "m2.0"
 C = CauseLabel

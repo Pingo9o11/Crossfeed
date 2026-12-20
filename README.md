@@ -1,12 +1,12 @@
-# Tidemark
+# Crossfeed
 
 **An agentic layer over trade-execution back-office work for US equities.**
 
-Tidemark's agents investigate post-trade costs, draft TCA (transaction cost analysis) reports whose numbers are checked against tool output, and turn a portfolio manager's plain-language intent into an execution plan for a human to approve. Agents work only through typed, read-only tools over a DuckDB evidence store. An eval pipeline scores every agent against root causes that were planted on purpose.
+Crossfeed's agents investigate post-trade costs, draft TCA (transaction cost analysis) reports whose numbers are checked against tool output, and turn a portfolio manager's plain-language intent into an execution plan for a human to approve. Agents work only through typed, read-only tools over a DuckDB evidence store. An eval pipeline scores every agent against root causes that were planted on purpose.
 
-> **Status: work in progress.** Milestone 1 is done. The agent, evals and web app are being built. The screenshots below are a **design mockup with illustrative numbers**, not results.
+> **Status: work in progress.** Milestones 1 and 2 are done. The agent, evals and web app are being built. The screenshots below are a **design mockup with illustrative numbers**, not results.
 >
-> Tidemark **never trades and never routes orders**. All data is synthetic and labelled "simulated". Nothing here is investment advice.
+> Crossfeed **never trades and never routes orders**. All data is synthetic and labelled "simulated". Nothing here is investment advice.
 
 ---
 
@@ -85,8 +85,8 @@ The product runs in two modes:
 | # | Milestone | Status |
 | --- | --- | --- |
 | 1 | Synthetic tape, ingestion with 9 quality checks, scored parent order | ✅ Done |
-| 2 | DuckDB evidence store, multi-order scenario days with planted causes and control orders | ⏳ Next |
-| 3 | Typed TCA tool library with evidence ids | Planned |
+| 2 | DuckDB evidence store, multi-order scenario days with planted causes and control orders | ✅ Done |
+| 3 | Typed TCA tool library with evidence ids | ⏳ Next |
 | 4 | Agent harness: tool loop, verifier, stop conditions, tracing, record/replay | Planned |
 | 5 | Post-trade forensics workflow | Planned |
 | 6 | Eval pipeline: number fidelity, tool trajectory, root-cause accuracy, red team, calibrated judge | Planned |
@@ -110,15 +110,14 @@ Requires Python 3.11 or later.
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/python -m pytest                        # run the tests
-.venv/bin/python -m tidemark.selftest             # milestone-1 self-test
-.venv/bin/python -m tidemark.wake --order ORD-1   # score the demo order, writes outputs/*.csv
+.venv/bin/python -m crossfeed.selftest             # milestone-1 self-test
+.venv/bin/python -m crossfeed.wake --order ORD-1   # score the demo order, writes outputs/*.csv
 ```
 
 ## Stack
 
-- **Now:** Python, numpy, pandas, Pydantic, pytest.
+- **Now:** Python, numpy, pandas, Pydantic, pytest, DuckDB over Parquet (pyarrow).
 - **Planned:**
-  - Data: DuckDB over Parquet.
   - Agents: Anthropic SDK (Claude).
   - Product: FastAPI with Server-Sent Events, and Next.js, React and Tailwind.
   - Delivery: Slack Bolt, GitHub Actions, Vercel (frontend) and Docker (backend).
@@ -126,7 +125,7 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 ## Repository layout
 
 ```text
-tidemark/
+crossfeed/
   core/        shared types: orders, fills, tape schema, point-in-time quotes
   simulation/  synthetic tape, orders, fills, planted defects (and later, scenarios)
   data/        ingestion and quality checks (later, the DuckDB store)
@@ -138,4 +137,4 @@ docs/          PLAN.md, design records, deferred ideas, images
 
 ---
 
-*Synthetic data only. Not investment advice. Tidemark never trades.*
+*Synthetic data only. Not investment advice. Crossfeed never trades.*

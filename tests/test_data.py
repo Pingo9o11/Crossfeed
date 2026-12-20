@@ -1,4 +1,4 @@
-"""Tests for tidemark.data: ingestion quality checks.
+"""Tests for crossfeed.data: ingestion quality checks.
 
 The checks are tested in both directions:
 * recall: every planted defect is caught at the exact record that carries it;
@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import pytest
 
-from tidemark.core.data_defects import DEFECT_TABLES, Defect
-from tidemark.core.tape import Table, Tape
-from tidemark.data.quality_checks import CheckSuite
-from tidemark.simulation.defect_injection import DefectInjector, DefectSpec
+from crossfeed.core.data_defects import DEFECT_TABLES, Defect
+from crossfeed.core.tape import Table, Tape
+from crossfeed.data.quality_checks import CheckSuite
+from crossfeed.simulation.defect_injection import DefectInjector, DefectSpec
 
 ALL_SPECS = [DefectSpec(defect, table) for defect, tables in DEFECT_TABLES.items() for table in sorted(tables)]
 
@@ -81,8 +81,8 @@ from datetime import date  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from tidemark.core.tape import SchemaError  # noqa: E402
-from tidemark.data.evidence_store import EvidenceStore, StoreTable  # noqa: E402
+from crossfeed.core.tape import SchemaError  # noqa: E402
+from crossfeed.data.evidence_store import EvidenceStore, StoreTable  # noqa: E402
 
 DAY = date(2025, 3, 3)
 

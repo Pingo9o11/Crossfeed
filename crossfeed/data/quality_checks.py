@@ -33,7 +33,7 @@ Extending
 ---------
 Subclass :class:`DataCheck`, set ``defect`` and ``stage``, implement
 :meth:`DataCheck.flag`, and add it to :meth:`CheckSuite.default_checks`.
-The defect taxonomy and its tables live in :mod:`tidemark.core.data_defects`.
+The defect taxonomy and its tables live in :mod:`crossfeed.core.data_defects`.
 """
 
 from __future__ import annotations
@@ -48,9 +48,9 @@ import numpy as np
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field
 
-from tidemark.core.data_defects import DEFECT_TABLES, Defect
-from tidemark.core.tape import Table, Tape
-from tidemark.core.timeutils import NS_PER_SECOND
+from crossfeed.core.data_defects import DEFECT_TABLES, Defect
+from crossfeed.core.tape import Table, Tape
+from crossfeed.core.timeutils import NS_PER_SECOND
 
 ISSUE_COLUMNS = ["table", "defect", "seq"]
 

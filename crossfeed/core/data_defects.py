@@ -2,8 +2,8 @@
 
 Design choice
 -------------
-One shared enum is used by both the quality checks (``tidemark.data``) and the
-defect injector (``tidemark.simulation``). That makes the test contract exact:
+One shared enum is used by both the quality checks (``crossfeed.data``) and the
+defect injector (``crossfeed.simulation``). That makes the test contract exact:
 an injected ``Defect.CROSSED_QUOTE`` must come back as an issue with the same
 ``Defect.CROSSED_QUOTE`` label at the same record. Neither package imports the
 other, because both depend only on this module.
@@ -18,7 +18,7 @@ from __future__ import annotations
 from enum import StrEnum
 from types import MappingProxyType
 
-from tidemark.core.tape import Table
+from crossfeed.core.tape import Table
 
 
 class Defect(StrEnum):

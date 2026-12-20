@@ -1,4 +1,4 @@
-"""Tests for tidemark.simulation.scenarios: a simulated day with planted causes and an answer key."""
+"""Tests for crossfeed.simulation.scenarios: a simulated day with planted causes and an answer key."""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ from collections import Counter
 import numpy as np
 import pytest
 
-from tidemark.core.orders import Side
-from tidemark.core.point_in_time import PointInTimeQuotes
-from tidemark.core.root_causes import EXPECTED_TOOLS, PLANTED_CAUSES, CauseLabel, ScenarioManifest
-from tidemark.data.quality_checks import CheckSuite
-from tidemark.simulation.scenarios import ScenarioConfig, ScenarioDay, ScenarioGenerator, write_scenario_day
-from tidemark.wake.shortfall import implementation_shortfall
+from crossfeed.core.orders import Side
+from crossfeed.core.point_in_time import PointInTimeQuotes
+from crossfeed.core.root_causes import EXPECTED_TOOLS, PLANTED_CAUSES, CauseLabel, ScenarioManifest
+from crossfeed.data.quality_checks import CheckSuite
+from crossfeed.simulation.scenarios import ScenarioConfig, ScenarioDay, ScenarioGenerator, write_scenario_day
+from crossfeed.wake.shortfall import implementation_shortfall
 
 C = CauseLabel
 

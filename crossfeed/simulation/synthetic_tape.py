@@ -55,8 +55,8 @@ import numpy as np
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from tidemark.core.tape import SCHEMAS, Table, Tape, TapeSource
-from tidemark.core.timeutils import (
+from crossfeed.core.tape import SCHEMAS, Table, Tape, TapeSource
+from crossfeed.core.timeutils import (
     NS_PER_MS,
     NS_PER_SECOND,
     NS_PER_US,
@@ -131,7 +131,7 @@ def _path(knots: Knots, times: np.ndarray, before: float) -> np.ndarray:
 
 
 class SyntheticTapeGenerator:
-    """Builds a :class:`~tidemark.core.tape.Tape` from a :class:`TapeConfig`."""
+    """Builds a :class:`~crossfeed.core.tape.Tape` from a :class:`TapeConfig`."""
 
     def __init__(self, config: TapeConfig | None = None) -> None:
         self.config = config or TapeConfig()

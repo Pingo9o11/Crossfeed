@@ -1,4 +1,4 @@
-"""Tests for tidemark.core: domain models, timestamps, hashing, point-in-time access."""
+"""Tests for crossfeed.core: domain models, timestamps, hashing, point-in-time access."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ import pandas as pd
 import pytest
 from pydantic import ValidationError
 
-from tidemark.core.hashing import frame_hash
-from tidemark.core.orders import Fill, Liquidity, ParentOrder, Side
-from tidemark.core.point_in_time import PointInTimeQuotes
-from tidemark.core.tape import SchemaError, Table, Tape, TapeSource, validate_table
-from tidemark.core.timeutils import NS_PER_SECOND, session_bounds_ns
+from crossfeed.core.hashing import frame_hash
+from crossfeed.core.orders import Fill, Liquidity, ParentOrder, Side
+from crossfeed.core.point_in_time import PointInTimeQuotes
+from crossfeed.core.tape import SchemaError, Table, Tape, TapeSource, validate_table
+from crossfeed.core.timeutils import NS_PER_SECOND, session_bounds_ns
 
 
 def _order(**overrides) -> ParentOrder:
@@ -164,7 +164,7 @@ class TestSyntheticLabels:
 
 class TestMarketEvent:
     def test_times_must_be_event_then_publish_then_receive(self):
-        from tidemark.core.events import MarketEvent
+        from crossfeed.core.events import MarketEvent
 
         ok = MarketEvent(event_id="EVT-001", symbol="SYN-001", kind="news", text="SYNTHETIC EVENT",
                          event_time=10, publish_time=20, receive_time=30)
@@ -176,7 +176,7 @@ class TestMarketEvent:
 
 class TestGoldAnswer:
     def _gold(self, **overrides):
-        from tidemark.core.root_causes import CauseLabel, GoldAnswer
+        from crossfeed.core.root_causes import CauseLabel, GoldAnswer
 
         fields = dict(order_id="ORD-1", cause=CauseLabel.LIMIT_TOO_TIGHT, window_start_ns=1_000,
                       window_end_ns=2_000, window_start_et="10:00:00", window_end_et="10:30:00",
@@ -188,7 +188,7 @@ class TestGoldAnswer:
         assert self._gold().cause == "limit_too_tight"
 
     def test_control_must_have_no_planted_fields(self):
-        from tidemark.core.root_causes import CauseLabel, GoldAnswer
+        from crossfeed.core.root_causes import CauseLabel, GoldAnswer
 
         GoldAnswer(order_id="ORD-2", cause=CauseLabel.NONE)
         with pytest.raises(ValidationError):
@@ -203,14 +203,14 @@ class TestGoldAnswer:
             self._gold(window_start_ns=3_000)
 
     def test_adverse_selection_needs_venue_and_event(self):
-        from tidemark.core.root_causes import CauseLabel
+        from crossfeed.core.root_causes import CauseLabel
 
         with pytest.raises(ValidationError):
             self._gold(cause=CauseLabel.ADVERSE_SELECTION_AFTER_EVENT)
         assert self._gold(cause=CauseLabel.ADVERSE_SELECTION_AFTER_EVENT, venue="VEN-2", event_id="EVT-001")
 
     def test_broker_difference_needs_broker_and_group(self):
-        from tidemark.core.root_causes import CauseLabel
+        from crossfeed.core.root_causes import CauseLabel
 
         with pytest.raises(ValidationError):
             self._gold(cause=CauseLabel.BROKER_DIFFERENCE, broker="BRK-B")

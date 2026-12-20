@@ -6,7 +6,7 @@ All timestamps are ``int64`` nanoseconds since the Unix epoch, in UTC.
 
 * Exact: no floating-point rounding, and equality comparisons are safe. That
   matters for as-of joins, where "at or before" must be exact.
-* Native to the feeds Tidemark targets (Nasdaq ITCH and Databento DBN both
+* Native to the feeds Crossfeed targets (Nasdaq ITCH and Databento DBN both
   carry integer nanoseconds).
 * Fast and portable through numpy, pandas, Parquet and DuckDB, with no timezone
   or resolution surprises across pandas versions.

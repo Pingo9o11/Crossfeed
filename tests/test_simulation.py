@@ -1,4 +1,4 @@
-"""Tests for tidemark.simulation: synthetic tape, defect injection, fill simulator."""
+"""Tests for crossfeed.simulation: synthetic tape, defect injection, fill simulator."""
 
 from __future__ import annotations
 
@@ -8,14 +8,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tidemark.core.data_defects import DEFECT_TABLES
-from tidemark.core.orders import ParentOrder, Side
-from tidemark.core.point_in_time import PointInTimeQuotes
-from tidemark.core.tape import Tape
-from tidemark.core.timeutils import NS_PER_SECOND, session_bounds_ns
-from tidemark.simulation.defect_injection import DefectInjector
-from tidemark.simulation.fill_simulator import TwapConfig, TwapFillSimulator
-from tidemark.simulation.synthetic_tape import SyntheticTapeGenerator, TapeConfig
+from crossfeed.core.data_defects import DEFECT_TABLES
+from crossfeed.core.orders import ParentOrder, Side
+from crossfeed.core.point_in_time import PointInTimeQuotes
+from crossfeed.core.tape import Tape
+from crossfeed.core.timeutils import NS_PER_SECOND, session_bounds_ns
+from crossfeed.simulation.defect_injection import DefectInjector
+from crossfeed.simulation.fill_simulator import TwapConfig, TwapFillSimulator
+from crossfeed.simulation.synthetic_tape import SyntheticTapeGenerator, TapeConfig
 
 from .test_core import _quotes
 
@@ -146,12 +146,12 @@ class TestTapeOverlay:
         return SyntheticTapeGenerator(cfg).generate(overlay=overlay)
 
     def test_empty_overlay_changes_nothing(self, tape_config: TapeConfig, tape: Tape):
-        from tidemark.simulation.synthetic_tape import TapeOverlay
+        from crossfeed.simulation.synthetic_tape import TapeOverlay
 
         assert self._gen(tape_config, TapeOverlay()).content_hash() == tape.content_hash()
 
     def test_drift_moves_mid_after_knots_only(self, tape_config: TapeConfig, tape: Tape):
-        from tidemark.simulation.synthetic_tape import TapeOverlay
+        from crossfeed.simulation.synthetic_tape import TapeOverlay
 
         open_ns, _ = session_bounds_ns(tape_config.session_date, tape_config.session_open, tape_config.session_close)
         t0, t1 = open_ns + 600 * NS_PER_SECOND, open_ns + 900 * NS_PER_SECOND
@@ -166,7 +166,7 @@ class TestTapeOverlay:
         assert (planted.quotes["event_time"] == tape.quotes["event_time"]).all()
 
     def test_spread_multiplier_widens_inside_window(self, tape_config: TapeConfig, tape: Tape):
-        from tidemark.simulation.synthetic_tape import TapeOverlay
+        from crossfeed.simulation.synthetic_tape import TapeOverlay
 
         open_ns, _ = session_bounds_ns(tape_config.session_date, tape_config.session_open, tape_config.session_close)
         t0, t1 = open_ns + 600 * NS_PER_SECOND, open_ns + 900 * NS_PER_SECOND
@@ -180,7 +180,7 @@ class TestTapeOverlay:
         assert (planted.quotes["ask_px"] > planted.quotes["bid_px"]).all()
 
     def test_size_multiplier_on_one_side(self, tape_config: TapeConfig, tape: Tape):
-        from tidemark.simulation.synthetic_tape import TapeOverlay
+        from crossfeed.simulation.synthetic_tape import TapeOverlay
 
         open_ns, _ = session_bounds_ns(tape_config.session_date, tape_config.session_open, tape_config.session_close)
         t0 = open_ns + 600 * NS_PER_SECOND

@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from datetime import time
 
-from tidemark.pipeline import run_synthetic_order_pipeline
-from tidemark.selftest import run_selftest
-from tidemark.simulation.synthetic_tape import TapeConfig
+from crossfeed.pipeline import run_synthetic_order_pipeline
+from crossfeed.selftest import run_selftest
+from crossfeed.simulation.synthetic_tape import TapeConfig
 
 FAST = TapeConfig(seed=21, session_open=time(9, 30), session_close=time(11, 0))
 

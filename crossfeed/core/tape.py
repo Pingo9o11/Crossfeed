@@ -12,7 +12,7 @@ boundary, not deep inside a metric.
 
 * ``event_time``: when it happened at the exchange.
 * ``publish_time``: when the source published it.
-* ``receive_time``: when Tidemark received it. Point-in-time logic keys on this.
+* ``receive_time``: when Crossfeed received it. Point-in-time logic keys on this.
 
 **Feed sequence number** ``seq``: the record's identity. Quality issues refer to
 records by ``seq``, never by DataFrame position, so reports stay meaningful
@@ -36,7 +36,7 @@ from enum import StrEnum
 import pandas as pd
 from pandas.api import types as ptypes
 
-from tidemark.core.hashing import combine_hashes, frame_hash
+from crossfeed.core.hashing import combine_hashes, frame_hash
 
 
 class Table(StrEnum):
@@ -99,7 +99,7 @@ def validate_table(df: pd.DataFrame, table: Table) -> None:
     """Raise :class:`SchemaError` if ``df`` is missing a column or has a wrong dtype kind.
 
     Only structure is checked here. Bad *values* (crossed quotes, zero prices and
-    so on) are the job of :mod:`tidemark.data.quality_checks`, which reports them
+    so on) are the job of :mod:`crossfeed.data.quality_checks`, which reports them
     instead of raising.
     """
     schema = SCHEMAS[table]

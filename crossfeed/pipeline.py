@@ -2,7 +2,7 @@
 
 * Milestone 1: synthetic tape -> quality checks -> simulated order -> score.
 * Milestone 2: scenario day -> quality checks -> evidence store, plus the answer key on disk.
-  ``python -m tidemark.pipeline store --seeds 7 8 9``
+  ``python -m crossfeed.pipeline store --seeds 7 8 9``
 
 This is the only module that wires ``simulation`` into ``data`` and ``wake``.
 Keeping the wiring here, not inside the components, means that from milestone
@@ -18,16 +18,16 @@ from pathlib import Path
 
 import pandas as pd
 
-from tidemark.core.orders import Fill, ParentOrder
-from tidemark.core.point_in_time import PointInTimeQuotes
-from tidemark.core.tape import Tape
-from tidemark.data.evidence_store import DatasetInfo, EvidenceStore
-from tidemark.data.quality_checks import CheckConfig, CheckSuite, QualityReport
-from tidemark.simulation.fill_simulator import TwapConfig, TwapFillSimulator
-from tidemark.simulation.scenarios import ScenarioConfig, ScenarioDay, ScenarioGenerator, write_scenario_day
-from tidemark.simulation.synthetic_orders import demo_order
-from tidemark.simulation.synthetic_tape import SyntheticTapeGenerator, TapeConfig
-from tidemark.wake.scorecard import SIMULATED_ORDERS_NOTE, OrderScore, OrderScorer
+from crossfeed.core.orders import Fill, ParentOrder
+from crossfeed.core.point_in_time import PointInTimeQuotes
+from crossfeed.core.tape import Tape
+from crossfeed.data.evidence_store import DatasetInfo, EvidenceStore
+from crossfeed.data.quality_checks import CheckConfig, CheckSuite, QualityReport
+from crossfeed.simulation.fill_simulator import TwapConfig, TwapFillSimulator
+from crossfeed.simulation.scenarios import ScenarioConfig, ScenarioDay, ScenarioGenerator, write_scenario_day
+from crossfeed.simulation.synthetic_orders import demo_order
+from crossfeed.simulation.synthetic_tape import SyntheticTapeGenerator, TapeConfig
+from crossfeed.wake.scorecard import SIMULATED_ORDERS_NOTE, OrderScore, OrderScorer
 
 
 @dataclass(frozen=True)

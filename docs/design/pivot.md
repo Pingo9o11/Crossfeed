@@ -2,7 +2,7 @@
 
 ## Decision
 
-Tidemark changes from a research-heavy execution-intelligence platform (forecasting, paired-replay statistics, alternative data) to an **agentic layer over trade-execution back-office work**. It has two workflows, post-trade TCA forensics and pre-trade plan drafting, built on a typed TCA tool library over DuckDB and measured by an eval pipeline.
+Crossfeed changes from a research-heavy execution-intelligence platform (forecasting, paired-replay statistics, alternative data) to an **agentic layer over trade-execution back-office work**. It has two workflows, post-trade TCA forensics and pre-trade plan drafting, built on a typed TCA tool library over DuckDB and measured by an eval pipeline.
 
 ## Why
 

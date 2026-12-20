@@ -31,8 +31,8 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
-from tidemark.core.orders import Side
-from tidemark.core.tape import Table, validate_table
+from crossfeed.core.orders import Side
+from crossfeed.core.tape import Table, validate_table
 
 TimeLike = int | np.integer | npt.NDArray[np.int64]
 

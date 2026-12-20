@@ -6,7 +6,7 @@ The run exits non-zero if any check fails, so it can gate CI.
 
 Usage::
 
-    python -m tidemark.selftest [--seed 7]
+    python -m crossfeed.selftest [--seed 7]
 """
 
 from __future__ import annotations
@@ -17,12 +17,12 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from tidemark.core.orders import Side
-from tidemark.data.quality_checks import CheckSuite
-from tidemark.pipeline import run_synthetic_order_pipeline
-from tidemark.simulation.defect_injection import DefectInjector
-from tidemark.simulation.synthetic_tape import SyntheticTapeGenerator, TapeConfig
-from tidemark.wake.shortfall import implementation_shortfall
+from crossfeed.core.orders import Side
+from crossfeed.data.quality_checks import CheckSuite
+from crossfeed.pipeline import run_synthetic_order_pipeline
+from crossfeed.simulation.defect_injection import DefectInjector
+from crossfeed.simulation.synthetic_tape import SyntheticTapeGenerator, TapeConfig
+from crossfeed.wake.shortfall import implementation_shortfall
 
 
 @dataclass(frozen=True)
@@ -104,7 +104,7 @@ def run_selftest(config: TapeConfig | None = None) -> SelfTestReport:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Tidemark milestone-1 self-test")
+    parser = argparse.ArgumentParser(description="Crossfeed milestone-1 self-test")
     parser.add_argument("--seed", type=int, default=TapeConfig().seed)
     args = parser.parse_args(argv)
 

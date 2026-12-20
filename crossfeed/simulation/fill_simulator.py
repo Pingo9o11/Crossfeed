@@ -8,7 +8,7 @@ At the start of slice ``k`` of ``n`` the simulator:
 1. sets the cumulative target to ``round(Q * (k + 1) / n)`` (the last slice
    targets ``Q``), so any shortfall from earlier slices is caught up;
 2. reads the touch **as of that moment** through
-   :class:`~tidemark.core.point_in_time.PointInTimeQuotes` (no look-ahead);
+   :class:`~crossfeed.core.point_in_time.PointInTimeQuotes` (no look-ahead);
 3. skips the slice if the touch is through the order's limit price;
 4. otherwise takes ``min(needed, displayed size)`` at the touch.
 
@@ -42,9 +42,9 @@ from collections.abc import Sequence
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
-from tidemark.core.orders import Fill, Liquidity, ParentOrder
-from tidemark.core.point_in_time import PointInTimeQuotes
-from tidemark.core.timeutils import NS_PER_SECOND
+from crossfeed.core.orders import Fill, Liquidity, ParentOrder
+from crossfeed.core.point_in_time import PointInTimeQuotes
+from crossfeed.core.timeutils import NS_PER_SECOND
 
 
 class TwapConfig(BaseModel):

@@ -1,4 +1,4 @@
-# Tidemark build plan
+# Crossfeed build plan
 
 Progress tracker. Tick a box when its work is merged and `pytest` passes.
 Do not start a milestone until the previous milestone's "Done when" boxes are ticked.
@@ -12,7 +12,25 @@ Sources: `CLAUDE.md` (rules and milestones), `docs/design/pivot.md` (why the pla
 Settle each one before the milestone that needs it.
 
 - [x] Scenario catalogue details: how each planted cause is generated, its size, and what counts as "visible in tool output" (needed by M2/M3). Settled 2026-12-20: `docs/design/milestone-2.md` sections 1-3 (50-100 bps per cause; spread blowout 25-50 bps)
-- [ ] Outlier rule for post-trade forensics, for example total shortfall worse than a threshold, or worst N vs. order-size peers (needed by M3)
+- [x] Outlier rule for post-trade forensics (needed by M3). **Decided 2026-12-20: rule A, flag an order when total shortfall <= -50 bps.** Revisit against rule F once the M3 tools exist. Options considered:
+  - **Draft options (2026-12-20), measured on SIMULATED scenario seeds 1-30** (1,200 orders: 750 controls, 90 per cause). Each cell is the share of that cause's orders the rule flags. These figures describe the synthetic data and the rule, not the agent.
+
+    | Rule | Adverse sel. | Spread blowout | Thinning | Limit tight | Broker | Controls flagged | Flags per day | Flags that are controls |
+    | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+    | A. total shortfall <= -50 bps | 80% | 51% | 76% | 74% | 79% | 8.8% | 13.0 | 17% |
+    | B. total shortfall <= -30 bps | 86% | 63% | 93% | 89% | 93% | 22.1% | 18.3 | 30% |
+    | C. z <= -2 (shortfall / expected drift noise) | 59% | 18% | 50% | 48% | 57% | 2.3% | 7.5 | 8% |
+    | D. z <= -1.5 | 74% | 33% | 74% | 74% | 72% | 6.9% | 11.6 | 15% |
+    | E. worst 10 orders by z per day | 69% | 28% | 69% | 66% | 67% | 4.3% | 10.0 | 11% |
+    | F. cost plus one cause clue (spread, schedule, limit, venue markouts) | not measured: needs the M3 tools | | | | | | | |
+
+    z uses only what is known before trading: `z = shortfall / (daily_vol_bps * sqrt(T / (3 * 390)))`, for an order of `T` minutes.
+  - **What the numbers say:**
+    - No simple rule catches every planted order. Favourable drift can hide a 50-100 bps cause, so the evals should report "missed by the rule" separately from "missed by the agent".
+    - The z rules (C, D, E) hurt spread blowout most. It sits on high-volatility small caps and has the smaller 25-50 bps band.
+    - Rule A flags about 2 control orders a day (25 x 8.8%). That gives a steady test of "no invented cause".
+    - Rule F would flag the fewest controls, but it moves part of the diagnosis into code before the agent starts.
+  - **Why A:** chosen for M3-M5. It is one line to explain, has the best recall among the simple rules, and keeps a few control orders in the agent's queue on purpose. Revisit with F once the M3 tools exist.
 - [x] Gold-answer format: cause label, time window, venue/broker, expected evidence ids, expected tool trajectory (needed by M2, used by M6). Settled 2026-12-20: `docs/design/milestone-2.md` section 4 (tool names instead of evidence ids)
 - [ ] Models for the agent and the judge, and the cost budget per eval run (needed by M4)
 - [ ] Policy rules for `ExecutionPlan`: participation cap, limit handling, restricted list, no-trade times (needed by M7)
@@ -20,7 +38,7 @@ Settle each one before the milestone that needs it.
 
 ## 1. Synthetic tape, ingestion checks, one scored order (done)
 
-- [x] Project skeleton (`tidemark/` packages, `tests/`, pytest config, `.gitignore` excluding vendor data)
+- [x] Project skeleton (`crossfeed/` packages, `tests/`, pytest config, `.gitignore` excluding vendor data)
 - [x] Synthetic tape generator, reproducible from a seed
 - [x] Ingestion checks (crossed or locked quotes, gaps, out-of-order times, bad prices, duplicates, spikes)
 - [x] Defect injection that plants each problem the checks must catch
@@ -70,7 +88,7 @@ Settle each one before the milestone that needs it.
 - [ ] Agent investigation and structured report: summary, attribution, likely cause ("coincided with" wording), evidence ids
 - [ ] Verifier gate, then human approve / reject logged
 - [ ] End-of-day report across all orders of the day
-- [ ] `python -m tidemark.workflows.posttrade --day <scenario>` entry point; reports saved to files
+- [ ] `python -m crossfeed.workflows.posttrade --day <scenario>` entry point; reports saved to files
 - [ ] **Done when:** a verified report is produced for every flagged order, control orders get no invented cause, and approval is logged
 
 ## 6. Eval pipeline v1
@@ -81,7 +99,7 @@ Settle each one before the milestone that needs it.
 - [ ] LLM judge for narrative quality (stronger model than the agent), calibrated against hand labels, with agreement rate reported
 - [ ] Scorecard CSV per prompt version, model and dataset hash
 - [ ] Runs in CI on replay; live runs on demand
-- [ ] `python -m tidemark.evals run` entry point
+- [ ] `python -m crossfeed.evals run` entry point
 - [ ] **Done when:** a scorecard is produced per prompt and model version, with 100% number fidelity and 100% red-team refusals
 
 ## 7. Pre-trade planning workflow
@@ -100,7 +118,7 @@ Settle each one before the milestone that needs it.
 - [ ] Each button press writes exactly one Logbook decision; buttons cannot touch orders
 - [ ] Q&A threads answered by the agent, verifier on final text
 - [ ] Failure handling: if Slack is down, the item is logged and retried, never lost
-- [ ] `python -m tidemark.slack` entry point
+- [ ] `python -m crossfeed.slack` entry point
 - [ ] **Done when:** a scenario day runs end to end in Slack, each button press writes exactly one decision, and a Slack failure loses no report
 
 ## Product track (built alongside the milestones)

@@ -1,4 +1,4 @@
-# Tidemark
+# Crossfeed
 
 An agentic layer over trade-execution back-office work for US equities. Agents investigate post-trade costs, draft validated TCA reports, and turn PM intent into execution plans for human approval, using typed, read-only tools over a DuckDB evidence store. An eval pipeline measures every agent against planted ground truth. **It never trades and never routes orders.**
 
@@ -115,7 +115,7 @@ Python, DuckDB over Parquet, pandas, numpy, Pydantic, Anthropic SDK (plain tool-
 ## Layout
 
 ```text
-tidemark/
+crossfeed/
   core/        shared domain types: orders, fills, tape schema, time, hashing, point-in-time quotes
   simulation/  everything synthetic: tape, orders, fills, planted defects, planted scenarios + manifest
   data/        ingestion, quality checks, DuckDB evidence store
@@ -135,7 +135,7 @@ tests/         one test file per package
 docs/          PLAN.md (progress tracker), design/ (design records), deferred-ideas.md
 ```
 
-Dependencies point downwards only: `core` imports nothing else from Tidemark. `data`, `wake`, `navigator`, `policy` and `workflows` never import `simulation`. Only `evals`, `pipeline.py` and `selftest.py` may wire synthetic scenarios in. Nothing imports `evals`, `slack` or `api`. Name files after what they do (for example `quality_checks.py`, `shortfall.py`). Record each milestone's decisions, alternatives and trade-offs in `docs/design/milestone-N.md`.
+Dependencies point downwards only: `core` imports nothing else from Crossfeed. `data`, `wake`, `navigator`, `policy` and `workflows` never import `simulation`. Only `evals`, `pipeline.py` and `selftest.py` may wire synthetic scenarios in. Nothing imports `evals`, `slack` or `api`. Name files after what they do (for example `quality_checks.py`, `shortfall.py`). Record each milestone's decisions, alternatives and trade-offs in `docs/design/milestone-N.md`.
 
 ## Milestones (build in this order)
 
@@ -178,15 +178,15 @@ Do not start a milestone until the previous one's completion criteria pass.
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"   # one-time setup (Anaconda's NumPy is broken)
 .venv/bin/python -m pytest                       # run all tests
-.venv/bin/python -m tidemark.selftest            # milestone-1 self-test (exits non-zero on failure)
-.venv/bin/python -m tidemark.wake --order ORD-1  # score an order, writes outputs/*.csv
-.venv/bin/python -m tidemark.simulation.scenarios --seed 7         # one scenario day + answer key, outputs/scenarios/
-.venv/bin/python -m tidemark.pipeline store --seeds 7              # scenario day -> checks -> evidence store, outputs/store/
-.venv/bin/python -m tidemark.data.store_benchmarks --dataset day-0007   # query benchmarks, outputs/benchmarks/
+.venv/bin/python -m crossfeed.selftest            # milestone-1 self-test (exits non-zero on failure)
+.venv/bin/python -m crossfeed.wake --order ORD-1  # score an order, writes outputs/*.csv
+.venv/bin/python -m crossfeed.simulation.scenarios --seed 7         # one scenario day + answer key, outputs/scenarios/
+.venv/bin/python -m crossfeed.pipeline store --seeds 7              # scenario day -> checks -> evidence store, outputs/store/
+.venv/bin/python -m crossfeed.data.store_benchmarks --dataset day-0007   # query benchmarks, outputs/benchmarks/
 # Planned:
-# python -m tidemark.workflows.posttrade --day <scenario>   # milestone 5
-# python -m tidemark.evals run                               # milestone 6
-# python -m tidemark.slack                                   # milestone 8
-# uvicorn tidemark.api.main:app --reload                     # API (product track P1)
+# python -m crossfeed.workflows.posttrade --day <scenario>   # milestone 5
+# python -m crossfeed.evals run                               # milestone 6
+# python -m crossfeed.slack                                   # milestone 8
+# uvicorn crossfeed.api.main:app --reload                     # API (product track P1)
 # cd web && npm run dev                                      # frontend (product track P1)
 ```
