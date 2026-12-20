@@ -16,7 +16,11 @@ therefore stays in DataFrames (see :mod:`tidemark.core.tape`); only per-order
 objects use Pydantic.
 
 Every order carries ``broker``, ``venue`` and ``algo`` from day one, so Wake can
-group by them later without a schema change (CLAUDE.md rule 11).
+group by them later without a schema change (CLAUDE.md rule 11). Every fill
+carries the ``venue`` it executed on, so markouts can be grouped by venue.
+
+Labels are synthetic (``BRK-A``, ``VEN-1``): a real exchange or broker name on
+simulated data would invite a comparison the data cannot support.
 """
 
 from __future__ import annotations
@@ -65,8 +69,8 @@ class ParentOrder(_Frozen):
     arrival_time: int = Field(ge=0, description="When the order reached the desk.")
     end_time: int = Field(ge=0, description="When working stops; unfilled shares are valued here.")
     limit_price: float | None = Field(default=None, gt=0)
-    broker: str = "SIM-BROKER"
-    venue: str = "NYSE"
+    broker: str = "BRK-A"
+    venue: str = Field(default="VEN-1", description="Default venue for fills that are not routed elsewhere.")
     algo: str = "TWAP"
     simulated: bool = Field(default=True, description="Since there are no real desk orders in Stage 1.")
 
@@ -88,4 +92,5 @@ class Fill(_Frozen):
     price: float = Field(gt=0)
     quantity: int = Field(gt=0)
     liquidity: Liquidity
+    venue: str = Field(default="VEN-1", min_length=1, description="Venue the fill executed on.")
     simulated: bool = True

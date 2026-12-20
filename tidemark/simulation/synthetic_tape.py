@@ -24,7 +24,23 @@ Model (deliberately simple; every assumption is a limitation)
 What this tape does NOT have (do not draw microstructure conclusions from it):
 no market impact from our own orders, no volatility clustering or intraday
 seasonality, no queue dynamics, and trades and quotes are not jointly modelled.
-These gaps are why milestone 2 moves to real Nasdaq data.
+Scenario days (milestone 2) plant effects on purpose through a :class:`TapeOverlay`.
+
+Overlays (planted effects)
+--------------------------
+An overlay changes the tape **after** every random draw is made, so the same
+seed gives the same base randomness with or without it. That makes the "clean
+world" (no overlay) and the "planted world" directly comparable, and the
+planted effect can be measured as the difference. Each overlay is a path of
+``(time_ns, value)`` knots, linearly interpolated at each quote's event time:
+
+* ``drift_bps``: added to the log of the latent price, in bps. Before the first
+  knot it is 0; after the last it holds the last value (a lasting price move).
+* ``spread_multiplier``: scales the spread in ticks (rounded, at least 1 tick).
+* ``bid_size_multiplier`` / ``ask_size_multiplier``: scale displayed size
+  (rounded to round lots, at least 1 lot).
+
+Multipliers are 1 before their first knot and hold their last value after it.
 
 Reproducibility: all randomness comes from one ``numpy.random.Generator``
 seeded from :attr:`TapeConfig.seed`, consumed in a fixed order. The same config
@@ -81,20 +97,55 @@ class TapeConfig(BaseModel):
         return self
 
 
+Knots = tuple[tuple[int, float], ...]
+
+
+class TapeOverlay(BaseModel):
+    """Planted effects applied on top of the base tape. Empty means no change."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    drift_bps: Knots = ()
+    spread_multiplier: Knots = ()
+    bid_size_multiplier: Knots = ()
+    ask_size_multiplier: Knots = ()
+
+    @model_validator(mode="after")
+    def _check_knots(self) -> TapeOverlay:
+        for name in ("drift_bps", "spread_multiplier", "bid_size_multiplier", "ask_size_multiplier"):
+            knots = getattr(self, name)
+            if any(b[0] < a[0] for a, b in zip(knots, knots[1:])):
+                raise ValueError(f"{name} knots must be in time order")
+            if name != "drift_bps" and any(v <= 0 for _, v in knots):
+                raise ValueError(f"{name} values must be positive")
+        return self
+
+
+def _path(knots: Knots, times: np.ndarray, before: float) -> np.ndarray:
+    """Interpolate a knot path at ``times``: ``before`` ahead of the first knot, last value after the last."""
+    if not knots:
+        return np.full(times.size, before, dtype=np.float64)
+    kt = np.array([k[0] for k in knots], dtype=np.float64)
+    kv = np.array([k[1] for k in knots], dtype=np.float64)
+    return np.interp(times.astype(np.float64), kt, kv, left=before, right=kv[-1])
+
+
 class SyntheticTapeGenerator:
     """Builds a :class:`~tidemark.core.tape.Tape` from a :class:`TapeConfig`."""
 
     def __init__(self, config: TapeConfig | None = None) -> None:
         self.config = config or TapeConfig()
 
-    def generate(self) -> Tape:
+    def generate(self, overlay: TapeOverlay | None = None) -> Tape:
         cfg = self.config
+        overlay = overlay or TapeOverlay()
         rng = np.random.default_rng(cfg.seed)
         open_ns, close_ns = session_bounds_ns(cfg.session_date, cfg.session_open, cfg.session_close)
 
         quote_times = self._poisson_times(rng, open_ns, close_ns, cfg.mean_quote_interval_ms)
         latent = self._latent_price(rng, quote_times, open_ns)
-        quotes = self._build_quotes(rng, quote_times, latent)
+        latent = latent * np.exp(_path(overlay.drift_bps, quote_times, 0.0) * 1e-4)
+        quotes = self._build_quotes(rng, quote_times, latent, overlay)
         trades = self._build_trades(rng, quotes, open_ns, close_ns)
         return Tape(symbol=cfg.symbol, source=TapeSource.SYNTHETIC, quotes=quotes, trades=trades)
 
@@ -129,16 +180,28 @@ class SyntheticTapeGenerator:
         receive = np.maximum.accumulate(publish + np.rint(net).astype(np.int64))
         return publish.astype(np.int64), receive.astype(np.int64)
 
-    def _build_quotes(self, rng: np.random.Generator, times: np.ndarray, latent: np.ndarray) -> pd.DataFrame:
+    def _build_quotes(
+        self, rng: np.random.Generator, times: np.ndarray, latent: np.ndarray, overlay: TapeOverlay
+    ) -> pd.DataFrame:
         cfg = self.config
         n = times.size
+        # Every random draw comes first, in a fixed order, so overlays never shift the random stream.
         spread_ticks = rng.choice(np.arange(1, len(cfg.spread_tick_probs) + 1), size=n, p=cfg.spread_tick_probs)
+        lots_p = 1.0 / cfg.mean_quote_lots
+        bid_lots = rng.geometric(lots_p, size=n)
+        ask_lots = rng.geometric(lots_p, size=n)
+        publish, receive = self._latencies(rng, times)
+
+        if overlay.spread_multiplier:
+            spread_ticks = np.maximum(1, np.rint(spread_ticks * _path(overlay.spread_multiplier, times, 1.0)))
+        if overlay.bid_size_multiplier:
+            bid_lots = np.maximum(1, np.rint(bid_lots * _path(overlay.bid_size_multiplier, times, 1.0)))
+        if overlay.ask_size_multiplier:
+            ask_lots = np.maximum(1, np.rint(ask_lots * _path(overlay.ask_size_multiplier, times, 1.0)))
+        spread_ticks = spread_ticks.astype(np.int64)
         bid_ticks = np.floor(latent / cfg.tick_size - spread_ticks / 2.0 + 0.5).astype(np.int64)
         ask_ticks = bid_ticks + spread_ticks
-        lots_p = 1.0 / cfg.mean_quote_lots
-        bid_sz = 100 * rng.geometric(lots_p, size=n)
-        ask_sz = 100 * rng.geometric(lots_p, size=n)
-        publish, receive = self._latencies(rng, times)
+        bid_sz, ask_sz = 100 * bid_lots.astype(np.int64), 100 * ask_lots.astype(np.int64)
         frame = {
             "seq": np.arange(1, n + 1, dtype=np.int64),
             "symbol": np.full(n, cfg.symbol),

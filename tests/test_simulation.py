@@ -137,3 +137,81 @@ class TestTwapFillSimulator:
         order = _order(book, Side.SELL, 3_000, minutes=7)
         for fill in TwapFillSimulator(book).simulate(order):
             assert order.arrival_time <= fill.time < order.end_time
+
+
+class TestTapeOverlay:
+    """Overlays plant effects on top of the base randomness without changing it."""
+
+    def _gen(self, cfg: TapeConfig, overlay=None) -> Tape:
+        return SyntheticTapeGenerator(cfg).generate(overlay=overlay)
+
+    def test_empty_overlay_changes_nothing(self, tape_config: TapeConfig, tape: Tape):
+        from tidemark.simulation.synthetic_tape import TapeOverlay
+
+        assert self._gen(tape_config, TapeOverlay()).content_hash() == tape.content_hash()
+
+    def test_drift_moves_mid_after_knots_only(self, tape_config: TapeConfig, tape: Tape):
+        from tidemark.simulation.synthetic_tape import TapeOverlay
+
+        open_ns, _ = session_bounds_ns(tape_config.session_date, tape_config.session_open, tape_config.session_close)
+        t0, t1 = open_ns + 600 * NS_PER_SECOND, open_ns + 900 * NS_PER_SECOND
+        planted = self._gen(tape_config, TapeOverlay(drift_bps=((t0, 0.0), (t1, 200.0))))
+        clean_mid = (tape.quotes["bid_px"] + tape.quotes["ask_px"]) / 2
+        mid = (planted.quotes["bid_px"] + planted.quotes["ask_px"]) / 2
+        before = tape.quotes["event_time"] < t0
+        after = tape.quotes["event_time"] > t1
+        pd.testing.assert_series_equal(mid[before], clean_mid[before])
+        shift_bps = 1e4 * np.log(mid[after] / clean_mid[after])
+        assert shift_bps.median() == pytest.approx(200.0, abs=2.0)
+        assert (planted.quotes["event_time"] == tape.quotes["event_time"]).all()
+
+    def test_spread_multiplier_widens_inside_window(self, tape_config: TapeConfig, tape: Tape):
+        from tidemark.simulation.synthetic_tape import TapeOverlay
+
+        open_ns, _ = session_bounds_ns(tape_config.session_date, tape_config.session_open, tape_config.session_close)
+        t0, t1 = open_ns + 600 * NS_PER_SECOND, open_ns + 900 * NS_PER_SECOND
+        ov = TapeOverlay(spread_multiplier=((t0, 5.0), (t1, 5.0), (t1 + 1, 1.0)))
+        planted = self._gen(tape_config, ov)
+        spread = lambda q: (q["ask_px"] - q["bid_px"]).round(4)
+        inside = tape.quotes["event_time"].between(t0, t1)
+        outside = tape.quotes["event_time"] < t0
+        assert (spread(planted.quotes)[inside] >= 5 * tape_config.tick_size - 1e-9).all()
+        pd.testing.assert_series_equal(spread(planted.quotes)[outside], spread(tape.quotes)[outside])
+        assert (planted.quotes["ask_px"] > planted.quotes["bid_px"]).all()
+
+    def test_size_multiplier_on_one_side(self, tape_config: TapeConfig, tape: Tape):
+        from tidemark.simulation.synthetic_tape import TapeOverlay
+
+        open_ns, _ = session_bounds_ns(tape_config.session_date, tape_config.session_open, tape_config.session_close)
+        t0 = open_ns + 600 * NS_PER_SECOND
+        planted = self._gen(tape_config, TapeOverlay(ask_size_multiplier=((t0, 0.2),)))
+        after = tape.quotes["event_time"] > t0
+        assert planted.quotes["ask_sz"][after].sum() < 0.35 * tape.quotes["ask_sz"][after].sum()
+        assert (planted.quotes["ask_sz"] >= 100).all() and (planted.quotes["ask_sz"] % 100 == 0).all()
+        pd.testing.assert_series_equal(planted.quotes["bid_sz"], tape.quotes["bid_sz"])
+
+
+class TestTwapChildren:
+    def test_one_child_per_slice_matches_default(self, book: PointInTimeQuotes):
+        order = _order(book, Side.BUY, 5_000, minutes=10)
+        assert TwapFillSimulator(book).simulate(order) == TwapFillSimulator(
+            book, TwapConfig(children_per_slice=1)).simulate(order)
+
+    def test_two_children_split_each_slice(self, book: PointInTimeQuotes):
+        order = _order(book, Side.BUY, 2_000, minutes=3)
+        sim = TwapFillSimulator(book, TwapConfig(children_per_slice=2))
+        times = sim.child_times(order)
+        assert list(np.diff(times)) == [30 * NS_PER_SECOND] * 5
+        assert {f.time for f in sim.simulate(order)} <= set(times.tolist())
+
+    def test_venues_assigned_per_child(self, book: PointInTimeQuotes):
+        order = _order(book, Side.BUY, 600, minutes=1)
+        sim = TwapFillSimulator(book, TwapConfig(children_per_slice=2))
+        fills = sim.simulate(order, venues=["VEN-2", "VEN-4"])
+        assert [f.venue for f in fills] == ["VEN-2", "VEN-4"][: len(fills)]
+        with pytest.raises(ValueError):
+            sim.simulate(order, venues=["VEN-2"])
+
+    def test_default_venue_is_the_orders(self, book: PointInTimeQuotes):
+        order = _order(book, Side.SELL, 1_000, minutes=2)
+        assert {f.venue for f in TwapFillSimulator(book).simulate(order)} == {order.venue}

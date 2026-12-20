@@ -148,3 +148,71 @@ class TestPointInTimeQuotes:
     def test_unsorted_receive_times_rejected(self):
         with pytest.raises(ValueError, match="receive_time"):
             PointInTimeQuotes(_quotes([20, 10], [99.0, 100.0], [99.2, 100.2]))
+
+
+class TestSyntheticLabels:
+    def test_order_defaults_are_synthetic_labels_not_real_names(self):
+        order = _order()
+        assert order.broker == "BRK-A"
+        assert order.venue == "VEN-1"
+
+    def test_fill_carries_a_venue(self):
+        fill = Fill(order_id="ORD-T", time=1_500, price=100.0, quantity=100, liquidity=Liquidity.AGGRESSIVE)
+        assert fill.venue == "VEN-1"
+        assert fill.model_copy(update={"venue": "VEN-3"}).venue == "VEN-3"
+
+
+class TestMarketEvent:
+    def test_times_must_be_event_then_publish_then_receive(self):
+        from tidemark.core.events import MarketEvent
+
+        ok = MarketEvent(event_id="EVT-001", symbol="SYN-001", kind="news", text="SYNTHETIC EVENT",
+                         event_time=10, publish_time=20, receive_time=30)
+        assert ok.synthetic is True
+        with pytest.raises(ValidationError):
+            MarketEvent(event_id="EVT-002", symbol="SYN-001", kind="news", text="SYNTHETIC EVENT",
+                        event_time=30, publish_time=20, receive_time=10)
+
+
+class TestGoldAnswer:
+    def _gold(self, **overrides):
+        from tidemark.core.root_causes import CauseLabel, GoldAnswer
+
+        fields = dict(order_id="ORD-1", cause=CauseLabel.LIMIT_TOO_TIGHT, window_start_ns=1_000,
+                      window_end_ns=2_000, window_start_et="10:00:00", window_end_et="10:30:00",
+                      planted_cost_bps=-70.0, expected_tools=("shortfall",))
+        fields.update(overrides)
+        return GoldAnswer(**fields)
+
+    def test_valid_planted_answer(self):
+        assert self._gold().cause == "limit_too_tight"
+
+    def test_control_must_have_no_planted_fields(self):
+        from tidemark.core.root_causes import CauseLabel, GoldAnswer
+
+        GoldAnswer(order_id="ORD-2", cause=CauseLabel.NONE)
+        with pytest.raises(ValidationError):
+            GoldAnswer(order_id="ORD-2", cause=CauseLabel.NONE, venue="VEN-1")
+
+    def test_planted_answer_needs_a_window(self):
+        with pytest.raises(ValidationError):
+            self._gold(window_start_ns=None)
+
+    def test_window_must_be_ordered(self):
+        with pytest.raises(ValidationError):
+            self._gold(window_start_ns=3_000)
+
+    def test_adverse_selection_needs_venue_and_event(self):
+        from tidemark.core.root_causes import CauseLabel
+
+        with pytest.raises(ValidationError):
+            self._gold(cause=CauseLabel.ADVERSE_SELECTION_AFTER_EVENT)
+        assert self._gold(cause=CauseLabel.ADVERSE_SELECTION_AFTER_EVENT, venue="VEN-2", event_id="EVT-001")
+
+    def test_broker_difference_needs_broker_and_group(self):
+        from tidemark.core.root_causes import CauseLabel
+
+        with pytest.raises(ValidationError):
+            self._gold(cause=CauseLabel.BROKER_DIFFERENCE, broker="BRK-B")
+        assert self._gold(cause=CauseLabel.BROKER_DIFFERENCE, broker="BRK-B",
+                          group_order_ids=("ORD-1", "ORD-2", "ORD-3"))

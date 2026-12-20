@@ -11,9 +11,9 @@ Sources: `CLAUDE.md` (rules and milestones), `docs/design/pivot.md` (why the pla
 
 Settle each one before the milestone that needs it.
 
-- [ ] Scenario catalogue details: how each planted cause is generated, its size, and what counts as "visible in tool output" (needed by M2/M3)
+- [x] Scenario catalogue details: how each planted cause is generated, its size, and what counts as "visible in tool output" (needed by M2/M3). Settled 2026-12-20: `docs/design/milestone-2.md` sections 1-3 (50-100 bps per cause; spread blowout 25-50 bps)
 - [ ] Outlier rule for post-trade forensics, for example total shortfall worse than a threshold, or worst N vs. order-size peers (needed by M3)
-- [ ] Gold-answer format: cause label, time window, venue/broker, expected evidence ids, expected tool trajectory (needed by M2, used by M6)
+- [x] Gold-answer format: cause label, time window, venue/broker, expected evidence ids, expected tool trajectory (needed by M2, used by M6). Settled 2026-12-20: `docs/design/milestone-2.md` section 4 (tool names instead of evidence ids)
 - [ ] Models for the agent and the judge, and the cost budget per eval run (needed by M4)
 - [ ] Policy rules for `ExecutionPlan`: participation cap, limit handling, restricted list, no-trade times (needed by M7)
 - [ ] Stop-condition thresholds: stale data, thin evidence, conflicting signals (needed by M4)
@@ -28,16 +28,16 @@ Settle each one before the milestone that needs it.
 - [x] Worked-example test (buy and mirrored sell, -9.6 / -8.0 / -17.6 bps)
 - [x] **Done when:** self-test passes, all injected defects are caught, results reproduce from the seed
 
-## 2. DuckDB evidence store and scenario generator
+## 2. DuckDB evidence store and scenario generator (done)
 
-- [ ] Ask before adding the dependency: DuckDB
-- [ ] Parquet layout partitioned by date and symbol. Tables: quotes, trades, orders, fills, events
-- [ ] Store API with parameterized queries only, and dataset hashes
-- [ ] Multi-order day: 30 to 50 orders with broker, venue and algo, over one or more synthetic symbols
-- [ ] Planted causes (adverse selection after an event, spread blowout, thinning size, limit too tight, broker/algo difference) plus clean control orders
-- [ ] Ground-truth manifest per order, in the gold-answer format
-- [ ] Query benchmarks saved to `outputs/`
-- [ ] **Done when:** every table round-trips through DuckDB, scenarios reproduce from the seed, benchmarks are saved, and tests pass
+- [x] Ask before adding the dependency: DuckDB (and pyarrow), approved 2026-12-20
+- [x] Parquet layout partitioned by date and symbol. Tables: quotes, trades, orders, fills, events
+- [x] Store API with parameterized queries only, and dataset hashes (over stored Parquet bytes)
+- [x] Multi-order day: 30 to 50 orders with broker, venue and algo, over one or more synthetic symbols (40 orders, one symbol each)
+- [x] Planted causes (adverse selection after an event, spread blowout, thinning size, limit too tight, broker difference) plus clean control orders. The algo variant is deferred
+- [x] Ground-truth manifest per order, in the gold-answer format
+- [x] Query benchmarks saved to `outputs/`
+- [x] **Done when:** every table round-trips through DuckDB, scenarios reproduce from the seed, benchmarks are saved, and tests pass
 
 ## 3. TCA tool library
 

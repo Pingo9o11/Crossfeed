@@ -123,7 +123,7 @@ Checks and injector share one enum (`core/data_defects.py`) and one applicabilit
 
 A Poisson arrival process for quotes, a driftless log random walk (2% daily vol), an integer tick grid with 1–3 tick spreads, geometric round-lot sizes, Poisson trades at the bid or ask, and µs-scale publish and receive latency.
 
-**Not modelled:** market impact, volatility clustering, intraday seasonality, queue dynamics, or joint modelling of trades and quotes. **Do not draw microstructure conclusions from milestone-1 numbers.** Milestone 2 moves to real Nasdaq data for exactly this reason.
+**Not modelled:** market impact, volatility clustering, intraday seasonality, queue dynamics, or joint modelling of trades and quotes. **Do not draw microstructure conclusions from milestone-1 numbers.** Real data is now optional (see `docs/deferred-ideas.md`); milestone 2 instead plants known causes on synthetic data, so the agents can be scored.
 
 **Reproducibility:** one `numpy.random.Generator` seeded from the config, consumed in a fixed order. The seed is a config field, so config = dataset. The self-test checks that the same seed gives an identical dataset hash and score, and that a different seed changes the hash.
 

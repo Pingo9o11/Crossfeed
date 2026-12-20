@@ -140,7 +140,7 @@ Dependencies point downwards only: `core` imports nothing else from Tidemark. `d
 ## Milestones (build in this order)
 
 1. Synthetic tape, ingestion with checks, scored parent order. **Done.**
-2. DuckDB evidence store and scenario generator: a multi-order day (30 to 50 orders with broker, venue and algo), planted causes plus control orders, ground-truth manifest. Done when: every table round-trips through DuckDB, scenarios reproduce from the seed, query benchmarks are saved, and tests pass.
+2. DuckDB evidence store and scenario generator: a multi-order day (30 to 50 orders with broker, venue and algo), planted causes plus control orders, ground-truth manifest. Done when: every table round-trips through DuckDB, scenarios reproduce from the seed, query benchmarks are saved, and tests pass. **Done.**
 3. TCA tool library: shortfall, VWAP slippage, participation, time-bucketed attribution, markouts by venue and broker, outlier flagging, event lookup, volume profile, all typed with evidence ids. Done when: hand-computed cases match, every tool has unit tests, and each planted cause is visible in tool output.
 4. Agent harness and Logbook traces: tool registry, plain loop, structured outputs, verifier, stop conditions, tracing, record/replay. Done when: harness tests pass with a mocked LLM, the verifier blocks every planted wrong number, and every stop condition gives no recommendation.
 5. Post-trade forensics workflow. Done when: a verified report is produced for every flagged order on a scenario day, control orders get no invented cause, and approval is logged.
@@ -180,6 +180,9 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"   # one-time setup (A
 .venv/bin/python -m pytest                       # run all tests
 .venv/bin/python -m tidemark.selftest            # milestone-1 self-test (exits non-zero on failure)
 .venv/bin/python -m tidemark.wake --order ORD-1  # score an order, writes outputs/*.csv
+.venv/bin/python -m tidemark.simulation.scenarios --seed 7         # one scenario day + answer key, outputs/scenarios/
+.venv/bin/python -m tidemark.pipeline store --seeds 7              # scenario day -> checks -> evidence store, outputs/store/
+.venv/bin/python -m tidemark.data.store_benchmarks --dataset day-0007   # query benchmarks, outputs/benchmarks/
 # Planned:
 # python -m tidemark.workflows.posttrade --day <scenario>   # milestone 5
 # python -m tidemark.evals run                               # milestone 6
