@@ -80,7 +80,12 @@ Settle each one before the milestone that needs it.
 - [ ] Tracing: prompt version, model, tool calls, tokens, latency, cost, dataset hash
 - [ ] Record/replay cache. Tests use replay
 - [ ] Versioned prompts in `prompts/`
-- [ ] **Done when:** harness tests pass with a mocked LLM, the verifier blocks every planted wrong number, and every stop condition gives no recommendation
+- [ ] Run state (see `docs/design/agent-reliability.md` section 1): `run_id` as trace id, `step_id` / `call_id` / `attempt` on every trace row, a run state machine with tested transitions, per-step checkpoints
+- [ ] Tool-result cache keyed on tool, `tool_version`, validated args, `as_of` and dataset hash; a hit returns the original evidence id; a loop guard for repeated calls
+- [ ] Resume after a crash from the last checkpoint; idempotent starts per `task_key`; one run per order; one decision per report
+- [ ] Error recovery (section 2): retry with backoff for model API errors, tool timeouts, typed `ToolError` for bad args, one verifier repair turn, step / token / cost / time budgets
+- [ ] One mocked-LLM test per failure-table row, plus resume, idempotency and cache-version tests
+- [ ] **Done when:** harness tests pass with a mocked LLM, the verifier blocks every planted wrong number, every stop condition gives no recommendation, every failure type ends in its defined state, and a resumed run reuses cached tool results
 
 ## 5. Post-trade forensics workflow
 
@@ -100,7 +105,12 @@ Settle each one before the milestone that needs it.
 - [ ] Scorecard CSV per prompt version, model and dataset hash
 - [ ] Runs in CI on replay; live runs on demand
 - [ ] `python -m crossfeed.evals run` entry point
-- [ ] **Done when:** a scorecard is produced per prompt and model version, with 100% number fidelity and 100% red-team refusals
+- [ ] Parameter-extraction accuracy (see `docs/design/agent-reliability.md` section 3.1): window, venue, broker, event, horizon and `as_of` per tool call, overall and first-call; look-ahead violations as a hard fail
+- [ ] Task completion rate per cause, with terminal-state and stop-reason breakdown (section 3.2)
+- [ ] Step efficiency, recovery rate, cost and latency p50/p95; consistency (pass^k) on live runs on demand (section 3.3)
+- [ ] Failure-injection scenarios: stale data, look-ahead trap, forced tool errors (section 3.4)
+- [ ] Regression gate in CI against the last committed scorecard (section 3.5)
+- [ ] **Done when:** a scorecard is produced per prompt and model version, with 100% number fidelity, 100% red-team refusals and 0 look-ahead violations, and it reports parameter accuracy and task completion rate
 
 ## 7. Pre-trade planning workflow
 
